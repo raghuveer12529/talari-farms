@@ -1,12 +1,9 @@
-import type { Prisma } from "@prisma/client";
-import type { prisma } from "@/lib/prisma";
-import type { LedgerResult } from "@/lib/ledger-auth";
-import { assertLedgerWriter } from "@/lib/ledger-auth";
-import {
-  getFarmFundsTotals,
-  incomeDeletionOverdraws,
-} from "@/lib/ledger-pools";
-import { toNum } from "@/lib/serialize";
+import type { Prisma } from '@prisma/client';
+import type { prisma } from '@/lib/prisma';
+import type { LedgerResult } from '@/lib/ledger-auth';
+import { assertLedgerWriter } from '@/lib/ledger-auth';
+import { getFarmFundsTotals, incomeDeletionOverdraws, lockFarmFunds } from '@/lib/ledger-pools';
+import { toNum } from '@/lib/serialize';
 import {
   balanceLeft,
   checkTradeDelete,
@@ -14,12 +11,8 @@ import {
   exceedsBalance,
   formatRupees,
   paymentNote,
-} from "@/lib/trade";
-import type {
-  ClientRateInput,
-  DeliveryInput,
-  PaymentReceivedInput,
-} from "@/lib/trade-schemas";
+} from '@/lib/trade';
+import type { ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib/trade-schemas';
 
 export type Db = typeof prisma;
 export type Actor = { id: string; role: string };
@@ -28,16 +21,18 @@ type Result = Promise<LedgerResult & { id?: string }>;
 /** Remote Postgres round-trips can make the 5s default too tight for multi-step transactions. */
 const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 };
 
-const NO_PERMISSION = "You do not have permission to do this.";
+const NO_PERMISSION = 'You do not have permission to do this.';
 
 function canModify(actor: Actor, recordedById: string | null): boolean {
-  return actor.role === "ADMIN" || recordedById === actor.id;
+  return actor.role === 'ADMIN' || recordedById === actor.id;
 }
 
-async function paidFor(
-  tx: Prisma.TransactionClient,
-  deliveryId: string,
-): Promise<number> {
+/** Row lock on a delivery so payments/edits/deletes on it run one at a time. */
+async function lockDelivery(tx: Prisma.TransactionClient, id: string): Promise<void> {
+  await tx.$executeRaw`SELECT id FROM "Delivery" WHERE id = ${id} FOR UPDATE`;
+}
+
+async function paidFor(tx: Prisma.TransactionClient, deliveryId: string): Promise<number> {
   const agg = await tx.deliveryPayment.aggregate({
     where: { deliveryId },
     _sum: { amount: true },
@@ -45,17 +40,12 @@ async function paidFor(
   return toNum(agg._sum.amount);
 }
 
-export async function setClientRate(
-  db: Db,
-  actor: Actor,
-  input: ClientRateInput,
-): Result {
-  if (actor.role !== "ADMIN")
-    return { ok: false, error: "Only an admin can set client prices." };
+export async function setClientRate(db: Db, actor: Actor, input: ClientRateInput): Result {
+  if (actor.role !== 'ADMIN') return { ok: false, error: 'Only an admin can set client prices.' };
   const customer = await db.customer.findUnique({
     where: { id: input.customerId },
   });
-  if (!customer) return { ok: false, error: "Client not found." };
+  if (!customer) return { ok: false, error: 'Client not found.' };
   await db.customer.update({
     where: { id: input.customerId },
     data: { priceUnit: input.priceUnit, rate: input.rate },
@@ -63,23 +53,18 @@ export async function setClientRate(
   return { ok: true, id: input.customerId };
 }
 
-export async function createDelivery(
-  db: Db,
-  actor: Actor,
-  input: DeliveryInput,
-): Result {
-  if (!assertLedgerWriter(actor.role))
-    return { ok: false, error: NO_PERMISSION };
+export async function createDelivery(db: Db, actor: Actor, input: DeliveryInput): Result {
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   const customer = await db.customer.findUnique({
     where: { id: input.customerId },
   });
-  if (!customer) return { ok: false, error: "Client not found." };
+  if (!customer) return { ok: false, error: 'Client not found.' };
 
-  let unit: "KG" | "PIECE" | null = null;
+  let unit: 'KG' | 'PIECE' | null = null;
   let rate: number | null = null;
-  if (input.product === "FRUIT_SALES") {
+  if (input.product === 'FRUIT_SALES') {
     if (!customer.priceUnit || customer.rate == null) {
-      return { ok: false, error: "Set a price for this client first." };
+      return { ok: false, error: 'Set a price for this client first.' };
     }
     unit = customer.priceUnit;
     rate = toNum(customer.rate);
@@ -102,21 +87,16 @@ export async function createDelivery(
   return { ok: true, id: created.id };
 }
 
-export async function updateDelivery(
-  db: Db,
-  actor: Actor,
-  id: string,
-  input: DeliveryInput,
-): Result {
-  if (!assertLedgerWriter(actor.role))
-    return { ok: false, error: NO_PERMISSION };
+export async function updateDelivery(db: Db, actor: Actor, id: string, input: DeliveryInput): Result {
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
+    await lockDelivery(tx, id);
     const delivery = await tx.delivery.findUnique({ where: { id } });
-    if (!delivery) return { ok: false as const, error: "Delivery not found." };
+    if (!delivery) return { ok: false as const, error: 'Delivery not found.' };
     if (!canModify(actor, delivery.recordedById)) {
       return {
         ok: false as const,
-        error: "You can only edit deliveries you recorded.",
+        error: 'You can only edit deliveries you recorded.',
       };
     }
 
@@ -137,26 +117,21 @@ export async function updateDelivery(
     );
     if (problem) return { ok: false as const, error: problem };
 
-    let unit = null as "KG" | "PIECE" | null;
+    let unit = null as 'KG' | 'PIECE' | null;
     let rate: number | null = null;
-    if (input.product === "FRUIT_SALES") {
-      if (
-        input.customerId === delivery.customerId &&
-        delivery.unit &&
-        delivery.rate != null
-      ) {
+    if (input.product === 'FRUIT_SALES') {
+      if (input.customerId === delivery.customerId && delivery.unit && delivery.rate != null) {
         unit = delivery.unit;
         rate = toNum(delivery.rate);
       } else {
         const customer = await tx.customer.findUnique({
           where: { id: input.customerId },
         });
-        if (!customer)
-          return { ok: false as const, error: "Client not found." };
+        if (!customer) return { ok: false as const, error: 'Client not found.' };
         if (!customer.priceUnit || customer.rate == null) {
           return {
             ok: false as const,
-            error: "Set a price for this client first.",
+            error: 'Set a price for this client first.',
           };
         }
         unit = customer.priceUnit;
@@ -183,15 +158,15 @@ export async function updateDelivery(
 }
 
 export async function deleteDelivery(db: Db, actor: Actor, id: string): Result {
-  if (!assertLedgerWriter(actor.role))
-    return { ok: false, error: NO_PERMISSION };
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
+    await lockDelivery(tx, id);
     const delivery = await tx.delivery.findUnique({ where: { id } });
-    if (!delivery) return { ok: false as const, error: "Delivery not found." };
+    if (!delivery) return { ok: false as const, error: 'Delivery not found.' };
     if (!canModify(actor, delivery.recordedById)) {
       return {
         ok: false as const,
-        error: "You can only delete deliveries you recorded.",
+        error: 'You can only delete deliveries you recorded.',
       };
     }
     const count = await tx.deliveryPayment.count({ where: { deliveryId: id } });
@@ -208,14 +183,14 @@ export async function recordPaymentReceived(
   deliveryId: string,
   input: PaymentReceivedInput,
 ): Result {
-  if (!assertLedgerWriter(actor.role))
-    return { ok: false, error: NO_PERMISSION };
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
+    await lockDelivery(tx, deliveryId);
     const delivery = await tx.delivery.findUnique({
       where: { id: deliveryId },
       include: { customer: true },
     });
-    if (!delivery) return { ok: false as const, error: "Delivery not found." };
+    if (!delivery) return { ok: false as const, error: 'Delivery not found.' };
 
     const paid = await paidFor(tx, deliveryId);
     if (exceedsBalance(input.amount, toNum(delivery.amount), paid)) {
@@ -227,7 +202,7 @@ export async function recordPaymentReceived(
 
     const entry = await tx.ledgerEntry.create({
       data: {
-        type: "INCOME",
+        type: 'INCOME',
         amount: input.amount,
         date: input.date,
         category: delivery.product,
@@ -253,22 +228,24 @@ export async function recordPaymentReceived(
   }, TX_OPTIONS);
 }
 
-export async function deletePaymentReceived(
-  db: Db,
-  actor: Actor,
-  paymentId: string,
-): Result {
-  if (!assertLedgerWriter(actor.role))
-    return { ok: false, error: NO_PERMISSION };
+export async function deletePaymentReceived(db: Db, actor: Actor, paymentId: string): Result {
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
+    await lockFarmFunds(tx);
+    const peek = await tx.deliveryPayment.findUnique({
+      where: { id: paymentId },
+      select: { deliveryId: true },
+    });
+    if (!peek) return { ok: false as const, error: 'Payment not found.' };
+    await lockDelivery(tx, peek.deliveryId);
     const payment = await tx.deliveryPayment.findUnique({
       where: { id: paymentId },
     });
-    if (!payment) return { ok: false as const, error: "Payment not found." };
+    if (!payment) return { ok: false as const, error: 'Payment not found.' };
     if (!canModify(actor, payment.recordedById)) {
       return {
         ok: false as const,
-        error: "You can only delete payments you recorded.",
+        error: 'You can only delete payments you recorded.',
       };
     }
 
@@ -277,7 +254,7 @@ export async function deletePaymentReceived(
       return {
         ok: false as const,
         error:
-          "Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.",
+          'Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.',
       };
     }
 

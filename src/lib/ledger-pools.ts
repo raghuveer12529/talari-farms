@@ -51,3 +51,11 @@ export async function getFarmFundsTotals(tx: Client): Promise<{ totalIncome: num
     spent: toNum(spent._sum.amount),
   };
 }
+
+/** Arbitrary app-wide key for the farm-funds advisory lock. */
+const FARM_FUNDS_LOCK_KEY = 727001;
+
+/** Serialises every transaction that checks or lowers farm money (released at commit). */
+export async function lockFarmFunds(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${FARM_FUNDS_LOCK_KEY}::bigint)`;
+}

@@ -11,6 +11,7 @@ import {
   farmFundsAvailable,
   exceedsPool,
   incomeDeletionOverdraws,
+  lockFarmFunds,
 } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
 
@@ -49,6 +50,7 @@ export async function createLedgerEntry(formData: FormData): Promise<LedgerResul
   const me = session.user.id;
 
   const created = await prisma.$transaction(async (tx) => {
+    if (d.source === 'FARM_INCOME') await lockFarmFunds(tx);
     // Recording on another partner's behalf: the entry is credited to them,
     // not to whoever is typing. Verify they are actually a ledger partner so a
     // crafted request cannot attribute money to an arbitrary user.
@@ -124,19 +126,24 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
   }
 
   // Removing income that has already been spent from would leave the farm-funds
-  // pool overdrawn, so refuse rather than let it go negative.
-  if (entry.type === 'INCOME') {
-    const { totalIncome, spent } = await getFarmFundsTotals(prisma);
-    if (incomeDeletionOverdraws(totalIncome, spent, toNum(entry.amount))) {
-      return {
-        ok: false,
-        error:
-          'Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.',
-      };
+  // pool overdrawn, so refuse rather than let it go negative. The check and the
+  // delete share one locked transaction so a concurrent spend cannot slip between.
+  const outcome = await prisma.$transaction(async (tx) => {
+    if (entry.type === 'INCOME') {
+      await lockFarmFunds(tx);
+      const { totalIncome, spent } = await getFarmFundsTotals(tx);
+      if (incomeDeletionOverdraws(totalIncome, spent, toNum(entry.amount))) {
+        return {
+          ok: false as const,
+          error:
+            'Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.',
+        };
+      }
     }
-  }
-
-  await prisma.ledgerEntry.delete({ where: { id } });
+    await tx.ledgerEntry.delete({ where: { id } });
+    return { ok: true as const };
+  });
+  if (!outcome.ok) return outcome;
 
   await logAudit({
     action: 'ledger.entry.delete',
