@@ -12,7 +12,7 @@ import {
   formatRupees,
   paymentNote,
 } from '@/lib/trade';
-import type { ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib/trade-schemas';
+import type { ClientInput, ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib/trade-schemas';
 
 export type Db = typeof prisma;
 export type Actor = { id: string; role: string };
@@ -48,6 +48,19 @@ export async function setClientRate(db: Db, actor: Actor, input: ClientRateInput
     data: { priceUnit: input.priceUnit, rate: input.rate },
   });
   return { ok: true, id: input.customerId };
+}
+
+export async function createClient(db: Db, actor: Actor, input: ClientInput): Result {
+  if (actor.role !== 'ADMIN') return { ok: false, error: 'Only an admin can add clients.' };
+  const existing = await db.customer.findFirst({
+    where: { companyName: { equals: input.name, mode: 'insensitive' } },
+    select: { id: true },
+  });
+  if (existing) return { ok: false, error: 'A client with this name already exists.' };
+  const created = await db.customer.create({
+    data: { companyName: input.name, phone: input.phone, priceUnit: input.priceUnit, rate: input.rate },
+  });
+  return { ok: true, id: created.id };
 }
 
 export async function createDelivery(db: Db, actor: Actor, input: DeliveryInput): Result {

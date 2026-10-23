@@ -12,6 +12,13 @@ export const clientRateSchema = z.object({
   rate: money,
 });
 
+export const clientSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(80, 'Name is too long'),
+  phone: optionalText,
+  priceUnit,
+  rate: money,
+});
+
 export const farmerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(80, 'Name is too long'),
   phone: optionalText,
@@ -89,6 +96,7 @@ export const paymentMadeSchema = paymentReceivedSchema
   });
 
 export type ClientRateInput = z.infer<typeof clientRateSchema>;
+export type ClientInput = z.infer<typeof clientSchema>;
 export type DeliveryInput = z.infer<ReturnType<typeof deliverySchemaFor>>;
 export type PaymentReceivedInput = z.infer<typeof paymentReceivedSchema>;
 export type FarmerInput = z.infer<typeof farmerSchema>;

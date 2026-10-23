@@ -5,6 +5,7 @@ import {
   paymentMadeSchema,
   paymentReceivedSchema,
   clientRateSchema,
+  clientSchema,
   farmerSchema,
 } from '@/lib/trade-schemas';
 
@@ -60,5 +61,16 @@ describe('rates and farmers', () => {
     expect(clientRateSchema.safeParse({ customerId: 'c', priceUnit: 'KG', rate: '250' }).success).toBe(true);
     expect(farmerSchema.safeParse({ name: '  Ram ', priceUnit: 'PIECE', rate: 5 }).data?.name).toBe('Ram');
     expect(farmerSchema.safeParse({ name: '', priceUnit: 'KG', rate: 5 }).success).toBe(false);
+  });
+});
+
+describe('clientSchema', () => {
+  it('accepts a named client with a price and trims blank phone to null', () => {
+    const r = clientSchema.safeParse({ name: ' Lulu ', priceUnit: 'KG', rate: '250', phone: ' ' });
+    expect(r.success && r.data).toMatchObject({ name: 'Lulu', rate: 250, phone: null });
+  });
+  it('rejects a blank name or a zero rate', () => {
+    expect(clientSchema.safeParse({ name: ' ', priceUnit: 'KG', rate: 250 }).success).toBe(false);
+    expect(clientSchema.safeParse({ name: 'A', priceUnit: 'KG', rate: 0 }).success).toBe(false);
   });
 });

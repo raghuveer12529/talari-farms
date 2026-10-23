@@ -25,8 +25,12 @@ const navItems = [
 
 const settingsItem = { label: 'Settings', href: '/ledger/settings', icon: Settings };
 
+function isActivePath(pathname: string, href: string) {
+  return href === '/ledger' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function NavLink({ item, pathname }: { item: (typeof navItems)[0]; pathname: string }) {
-  const isActive = pathname === item.href;
+  const isActive = isActivePath(pathname, item.href);
   const Icon = item.icon;
   return (
     <Link
@@ -141,7 +145,7 @@ export default function LedgerSidebar({ role, userName }: Props) {
       >
         <ul className="flex">
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = isActivePath(pathname, item.href);
             const Icon = item.icon;
             return (
               <li key={item.href} className="flex-1">

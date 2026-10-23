@@ -5,27 +5,9 @@ import { createLedgerEntry } from '@/actions/ledger';
 import { X, Plus } from 'lucide-react';
 import { EXPENSE_CATEGORIES, SALE_PRODUCTS } from '@/lib/ledger-schemas';
 import { categoryLabel } from '@/lib/ledger-labels';
-
-const INPUT =
-  'w-full bg-input border border-border/40 rounded-[0.875rem] px-4 py-3 text-[14px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 transition-all';
+import { INPUT, Reveal } from '@/components/ledger/Sheet';
 
 const INCOME_CATEGORIES: readonly string[] = [...SALE_PRODUCTS, 'OTHER'];
-
-/** Smoothly opens/closes a form section; hidden fields are disabled so they aren't submitted. */
-function Reveal({ show, children }: { show: boolean; children: React.ReactNode }) {
-  return (
-    <div
-      inert={!show}
-      className={`!mb-0 grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
-        show ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-      }`}
-    >
-      <div className="overflow-hidden">
-        <div className="pb-4">{children}</div>
-      </div>
-    </div>
-  );
-}
 
 export interface LedgerPartner {
   id: string;

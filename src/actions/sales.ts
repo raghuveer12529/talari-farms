@@ -9,8 +9,10 @@ import { toNum } from '@/lib/serialize';
 import { formatRupees } from '@/lib/trade';
 import {
   clientRateSchema,
+  clientSchema,
   deliverySchemaFor,
   paymentReceivedSchema,
+  type ClientInput,
   type ClientRateInput,
   type DeliveryInput,
   type PaymentReceivedInput,
@@ -53,6 +55,24 @@ export async function setClientRate(input: ClientRateInput): Promise<LedgerResul
     entity: 'Customer',
     entityId: parsed.data.customerId,
     summary: `Set client price ${formatRupees(parsed.data.rate)} per ${parsed.data.priceUnit === 'KG' ? 'kg' : 'piece'}`,
+  });
+  revalidateSales();
+  return { ok: true };
+}
+
+export async function createClient(input: ClientInput): Promise<LedgerResult> {
+  const w = await writer();
+  if (!w.ok) return w;
+  const parsed = clientSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+
+  const res = await service.createClient(prisma, w.actor, parsed.data);
+  if (!res.ok) return res;
+  await logAudit({
+    action: 'sales.client.create',
+    entity: 'Customer',
+    entityId: res.id ?? '',
+    summary: `Added client ${parsed.data.name}`,
   });
   revalidateSales();
   return { ok: true };
