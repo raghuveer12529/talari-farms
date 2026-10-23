@@ -44,3 +44,6 @@ next-env.d.ts
 DEPLOY*
 .claude*
 12
+
+# brainstorming mockups
+.superpowers/

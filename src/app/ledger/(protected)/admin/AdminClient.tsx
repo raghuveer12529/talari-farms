@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { createPartner, deletePartner, changePassword } from '@/actions/admin';
+import PageHeader from '@/components/ledger/PageHeader';
+import PasswordInput from '@/components/ledger/PasswordInput';
 import { Users, Plus, Trash2, KeyRound, X } from 'lucide-react';
 
 const INPUT =
@@ -74,47 +76,44 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <span className="text-xs font-bold tracking-[0.2em] uppercase text-primary">Admin</span>
-          <h1 className="font-display text-3xl font-bold text-foreground mt-1">
-            Manage <span className="gradient-text">Partners</span>
-          </h1>
-        </div>
-        <button
-          onClick={() => setAddOpen(true)}
-          className="flex items-center gap-2 bg-gradient-hero text-white rounded-full px-5 py-2.5 text-sm font-semibold shadow-soft hover:shadow-glow hover:scale-105 transition-all"
-        >
-          <Plus size={16} /> Add Partner
-        </button>
-      </div>
+      <PageHeader
+        title="Manage"
+        accent="Partners"
+        action={
+          <button
+            onClick={() => setAddOpen(true)}
+            className="flex items-center gap-1.5 bg-gradient-hero text-white rounded-full px-4 py-2 sm:px-5 sm:py-2.5 text-sm font-semibold shadow-soft hover:shadow-glow transition-all"
+          >
+            <Plus size={16} /> Add<span className="hidden sm:inline"> Partner</span>
+          </button>
+        }
+      />
 
       {/* Users list */}
       <div className="glass-card rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-border/40 flex items-center gap-2">
+        <div className="px-4 sm:px-6 py-4 border-b border-border/40 flex items-center gap-2">
           <Users size={16} className="text-primary" />
           <h2 className="font-bold text-foreground">{users.length} Partner{users.length !== 1 ? 's' : ''}</h2>
         </div>
         <div className="divide-y divide-border/30">
           {users.map((u) => (
-            <div key={u.id} className="flex items-center justify-between px-6 py-4 hover:bg-muted/20 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-hero flex items-center justify-center text-white font-bold text-sm">
+            <div key={u.id} className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-muted/20 transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-hero flex items-center justify-center text-white font-bold text-sm">
                   {u.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
-                  <p className="font-semibold text-foreground">
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground truncate">
                     {u.name} {u.id === currentUserId && <span className="text-[11px] text-muted-foreground">(You)</span>}
                   </p>
-                  <p className="text-sm text-muted-foreground">{u.email}</p>
+                  <p className="text-sm text-muted-foreground truncate">{u.email}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+              <div className="flex items-center gap-3 shrink-0">
+                <span className={`hidden sm:inline text-xs font-semibold capitalize px-2.5 py-1 rounded-full ${
                   u.role === 'ADMIN' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
                 }`}>
-                  {u.role}
+                  {u.role.toLowerCase()}
                 </span>
                 <button
                   onClick={() => { setPwdUserId(u.id); setError(''); }}
@@ -141,8 +140,8 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
 
       {/* Add partner modal */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/20 backdrop-blur-sm">
-          <div className="glass-card rounded-[2rem] p-8 w-full max-w-md shadow-elegant">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-foreground/20 backdrop-blur-sm">
+          <div className="glass-card w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] p-6 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-elegant animate-sheet-up">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-display text-xl font-bold text-foreground">Add Partner</h2>
               <button onClick={() => { setAddOpen(false); setError(''); }} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -160,7 +159,7 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-bold text-foreground">Password *</label>
-                <input name="password" type="password" required minLength={8} placeholder="Min 8 characters" className={INPUT} />
+                <PasswordInput name="password" required minLength={8} autoComplete="new-password" placeholder="Min 8 characters" className={INPUT} />
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-bold text-foreground">Role</label>
@@ -184,8 +183,8 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
 
       {/* Change password modal */}
       {pwdUserId && pwdUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/20 backdrop-blur-sm">
-          <div className="glass-card rounded-[2rem] p-8 w-full max-w-sm shadow-elegant">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-foreground/20 backdrop-blur-sm">
+          <div className="glass-card w-full sm:max-w-sm max-h-[92dvh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] p-6 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-elegant animate-sheet-up">
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="font-display text-xl font-bold text-foreground">Change Password</h2>
@@ -198,7 +197,7 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-sm font-bold text-foreground">New Password *</label>
-                <input name="newPassword" type="password" required minLength={8} placeholder="Min 8 characters" className={INPUT} />
+                <PasswordInput name="newPassword" required minLength={8} autoComplete="new-password" placeholder="Min 8 characters" className={INPUT} />
               </div>
               {error && <p className="text-sm text-red-600 font-semibold">{error}</p>}
               <button

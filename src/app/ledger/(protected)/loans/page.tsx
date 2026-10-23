@@ -5,6 +5,10 @@ import DeleteButton from '@/components/ledger/DeleteButton';
 import { deleteLoan, deleteRepayment } from '@/actions/loans';
 import { Landmark, CheckCircle2 } from 'lucide-react';
 import { toPlainAmount } from '@/lib/serialize';
+import { formatDate } from '@/lib/format';
+import Money from '@/components/ledger/Money';
+import PageHeader from '@/components/ledger/PageHeader';
+import SummaryCard from '@/components/ledger/SummaryCard';
 
 function fmt(n: number) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
@@ -27,49 +31,27 @@ export default async function LoansPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <span className="text-xs font-bold tracking-[0.2em] uppercase text-primary">Finance</span>
-          <h1 className="font-display text-3xl font-bold text-foreground mt-1">
-            Loan <span className="gradient-text">Tracker</span>
-          </h1>
-        </div>
-        {isAdmin && <AddLoanForm />}
-      </div>
+      <PageHeader title="Loan" accent="Tracker" action={isAdmin && <AddLoanForm />} />
 
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="glass-card rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Total Borrowed</p>
-          <p className="font-display text-lg font-bold text-foreground">{fmt(totalLoaned)}</p>
-        </div>
-        <div className="glass-card rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Repaid</p>
-          <p className="font-display text-lg font-bold text-green-600">{fmt(totalRepaid)}</p>
-        </div>
-        <div className="glass-card rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Outstanding</p>
-          <p className={`font-display text-lg font-bold ${outstanding > 0 ? 'text-red-500' : 'text-green-600'}`}>
-            {fmt(outstanding)}
-          </p>
-        </div>
-      </div>
-
-      {/* Per-partner outstanding */}
-      {outstanding > 0 && (
-        <div className="glass-card rounded-2xl p-5">
-          <p className="text-sm font-bold text-muted-foreground mb-3">Outstanding per partner (equal split)</p>
-          <p className="font-display text-2xl font-bold gradient-text">{fmt(outstanding / 3)} <span className="text-base text-muted-foreground font-normal">each</span></p>
-        </div>
-      )}
+      <SummaryCard
+        main={{
+          label: 'Outstanding',
+          value: outstanding,
+          tone: outstanding > 0 ? 'negative' : 'positive',
+          note: outstanding > 0 ? `${fmt(outstanding / 3)} each, split equally` : undefined,
+        }}
+        others={[
+          { label: 'Borrowed', value: totalLoaned },
+          { label: 'Repaid', value: totalRepaid, tone: 'positive' },
+        ]}
+      />
 
       {/* Loan list */}
       {loans.length === 0 ? (
         <div className="glass-card rounded-2xl p-12 text-center">
           <Landmark size={32} className="text-muted-foreground mx-auto mb-3 opacity-40" />
           <p className="text-muted-foreground text-sm">No loans recorded yet.</p>
-          {isAdmin && <p className="text-xs text-muted-foreground mt-1">Click &quot;Add Loan&quot; to record a loan.</p>}
+          {isAdmin && <p className="text-xs text-muted-foreground mt-1">Tap &quot;Add&quot; to record one.</p>}
         </div>
       ) : (
         <div className="space-y-5">
@@ -79,16 +61,16 @@ export default async function LoansPage() {
             const isPaidOff = loanOutstanding <= 0;
 
             return (
-              <div key={loan.id} className="glass-card rounded-2xl p-6 space-y-4">
+              <div key={loan.id} className="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
                 {/* Loan header */}
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isPaidOff ? 'bg-green-100' : 'bg-primary/10'}`}>
                       {isPaidOff
                         ? <CheckCircle2 size={18} className="text-green-600" />
                         : <Landmark size={18} className="text-primary" />}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-bold text-foreground">{loan.source}</h3>
                         {isPaidOff && (
@@ -102,9 +84,9 @@ export default async function LoansPage() {
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="font-display text-xl font-bold text-foreground">{fmt(loan.amount)}</p>
+                    <Money value={loan.amount} className="font-display text-lg sm:text-xl font-bold text-foreground" />
                     {!isPaidOff && (
-                      <p className="text-xs text-red-500 font-semibold mt-0.5">{fmt(loanOutstanding)} left</p>
+                      <p className="text-xs text-red-500 font-semibold mt-0.5 whitespace-nowrap">{fmt(loanOutstanding)} left</p>
                     )}
                   </div>
                 </div>
@@ -122,18 +104,22 @@ export default async function LoansPage() {
                 {/* Repayments */}
                 {loan.repayments.length > 0 && (
                   <div className="border-t border-border/40 pt-4">
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Repayments</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-3">Repayments</p>
                     <div className="space-y-2">
                       {loan.repayments.map((r) => (
-                        <div key={r.id} className="flex items-center justify-between text-sm">
-                          <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                            <span className="text-muted-foreground">{new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-                            <span className="text-foreground font-medium">— {r.paidBy.name}</span>
-                            {r.notes && <span className="text-muted-foreground text-[11px]">· {r.notes}</span>}
+                        <div key={r.id} className="flex items-start justify-between gap-3 text-sm">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 mt-2 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-foreground font-medium">{r.paidBy.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatDate(r.date)}
+                                {r.notes && <> · {r.notes}</>}
+                              </p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3">
-                            <span className="font-bold text-green-600">{fmt(r.amount)}</span>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <Money value={r.amount} className="font-bold text-green-600" />
                             {isAdmin && (
                               <DeleteButton
                                 label="repayment"

@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Leaf } from 'lucide-react';
+import PasswordInput from '@/components/ledger/PasswordInput';
 
 const INPUT =
   'w-full bg-input border border-border/40 rounded-[1rem] px-4 py-3.5 text-[15px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 transition-all';
@@ -60,7 +61,7 @@ export default function LedgerLoginPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-bold text-foreground">Password</label>
-              <input name="password" type="password" required placeholder="••••••••" className={INPUT} />
+              <PasswordInput name="password" required autoComplete="current-password" placeholder="••••••••" className={INPUT} />
             </div>
 
             {error && (

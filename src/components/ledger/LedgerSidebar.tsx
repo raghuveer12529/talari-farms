@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -12,8 +11,6 @@ import {
   Scale,
   Users,
   LogOut,
-  Menu,
-  X,
   Leaf,
 } from 'lucide-react';
 
@@ -33,7 +30,6 @@ interface Props {
 
 export default function LedgerSidebar({ role, userName }: Props) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const items = role === 'ADMIN' ? [...navItems, ...adminItems] : navItems;
 
@@ -43,7 +39,6 @@ export default function LedgerSidebar({ role, userName }: Props) {
     return (
       <Link
         href={item.href}
-        onClick={() => setMobileOpen(false)}
         className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
           isActive
             ? 'bg-gradient-hero text-white shadow-soft'
@@ -106,27 +101,52 @@ export default function LedgerSidebar({ role, userName }: Props) {
       </aside>
 
       {/* Mobile header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-background/80 backdrop-blur-md border-b border-border/40">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-background/85 backdrop-blur-md border-b border-border/40">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl overflow-hidden bg-primary/10 relative">
-            <Image src="/logo-lovable.png" alt="Talari Farms" fill className="object-cover" sizes="32px" />
+            <Image src="/logo-lovable.png" alt="" fill className="object-cover" sizes="32px" />
           </div>
-          <span className="text-sm font-bold tracking-wide text-foreground">TALARI FARMS LEDGER</span>
+          <span className="text-sm font-bold text-foreground">Talari Farms Ledger</span>
         </div>
         <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="w-9 h-9 flex items-center justify-center rounded-full bg-muted text-foreground"
+          onClick={() => signOut({ callbackUrl: '/ledger/login' })}
+          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors"
         >
-          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          <LogOut size={14} />
+          Sign out
         </button>
       </header>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-background/90 backdrop-blur-xl pt-16 px-4">
-          <div className="glass-card rounded-3xl p-4">{sidebar}</div>
-        </div>
-      )}
+      {/* Mobile tab bar */}
+      <nav
+        aria-label="Ledger"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-md border-t border-border/40 pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="flex">
+          {items.map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="flex-1">
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-semibold transition-colors ${
+                    isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute top-0 h-0.5 w-8 rounded-full bg-primary transition-opacity ${isActive ? 'opacity-100' : 'opacity-0'}`}
+                  />
+                  <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </>
   );
 }

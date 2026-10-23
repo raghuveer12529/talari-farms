@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Money from '@/components/ledger/Money';
+import PageHeader from '@/components/ledger/PageHeader';
 import { Scale, TrendingUp, TrendingDown, Landmark, ArrowRight } from 'lucide-react';
 
 type Period = '1M' | '3M' | '6M' | '1Y' | 'ALL';
@@ -59,12 +61,12 @@ interface Props {
   partners: Partner[];
 }
 
-const PERIODS: { label: string; value: Period }[] = [
-  { label: '1 Month', value: '1M' },
-  { label: '3 Months', value: '3M' },
-  { label: '6 Months', value: '6M' },
-  { label: '1 Year', value: '1Y' },
-  { label: 'All Time', value: 'ALL' },
+const PERIODS: { label: string; short: string; value: Period }[] = [
+  { label: '1 Month', short: '1M', value: '1M' },
+  { label: '3 Months', short: '3M', value: '3M' },
+  { label: '6 Months', short: '6M', value: '6M' },
+  { label: '1 Year', short: '1Y', value: '1Y' },
+  { label: 'All Time', short: 'All', value: 'ALL' },
 ];
 
 export default function SettlementClient({ entries, loans, partners }: Props) {
@@ -107,71 +109,66 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <span className="text-xs font-bold tracking-[0.2em] uppercase text-primary">Accounting</span>
-        <h1 className="font-display text-3xl font-bold text-foreground mt-1">
-          Settlement <span className="gradient-text">View</span>
-        </h1>
-      </div>
+      <PageHeader title="Settlement" accent="View" />
 
       {/* Period filter */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         {PERIODS.map((p) => (
           <button
             key={p.value}
             onClick={() => setPeriod(p.value)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+            className={`whitespace-nowrap py-2 sm:px-4 rounded-full text-sm font-semibold transition-all ${
               period === p.value
                 ? 'bg-gradient-hero text-white shadow-soft'
                 : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-border/60'
             }`}
           >
-            {p.label}
+            <span className="sm:hidden">{p.short}</span>
+            <span className="hidden sm:inline">{p.label}</span>
           </button>
         ))}
       </div>
 
       {/* Overall summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-card rounded-2xl p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={14} className="text-green-600" />
-            <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Total Income</span>
+            <span className="text-xs font-semibold text-muted-foreground">Income</span>
           </div>
-          <p className="font-display text-xl font-bold text-green-600">{fmt(stats.totalIncome)}</p>
+          <Money value={stats.totalIncome} className="font-display text-xl font-bold text-green-600" />
           <p className="text-[11px] text-muted-foreground mt-1">
             {fmt(stats.incomeShare)} per partner{stats.totalFarmIncomeSpent > 0 ? ' after farm spending' : ''}
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-5">
+        <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingDown size={14} className="text-blue-600" />
-            <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Own Pocket</span>
+            <span className="text-xs font-semibold text-muted-foreground">Own pocket</span>
           </div>
-          <p className="font-display text-xl font-bold text-blue-600">{fmt(stats.totalOwnPocket)}</p>
+          <Money value={stats.totalOwnPocket} className="font-display text-xl font-bold text-blue-600" />
           <p className="text-[11px] text-muted-foreground mt-1">{fmt(stats.equalShare)} equal share</p>
         </div>
 
-        <div className="glass-card rounded-2xl p-5">
+        <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <Landmark size={14} className="text-primary" />
-            <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Spent From Income</span>
+            <span className="text-xs font-semibold text-muted-foreground">Spent from income</span>
           </div>
-          <p className="font-display text-xl font-bold text-primary">{fmt(stats.totalFarmIncomeSpent)}</p>
+          <Money value={stats.totalFarmIncomeSpent} className="font-display text-xl font-bold text-primary" />
           <p className="text-[11px] text-muted-foreground mt-1">
             {fmt(stats.distributableIncome)} left to distribute
             {stats.totalLoanFunded > 0 ? ` · ${fmt(stats.totalLoanFunded)} legacy loan-funded` : ''}
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-5">
+        <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <Scale size={14} className="text-foreground" />
-            <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Loan Outstanding</span>
+            <span className="text-xs font-semibold text-muted-foreground">Loan due</span>
           </div>
-          <p className="font-display text-xl font-bold text-red-500">{fmt(stats.loanOutstanding)}</p>
+          <Money value={stats.loanOutstanding} className="font-display text-xl font-bold text-red-500" />
           <p className="text-[11px] text-muted-foreground mt-1">{fmt(stats.loanSharePerPartner)} per partner</p>
         </div>
       </div>
@@ -188,19 +185,19 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
           const netAbs = Math.abs(p.netPosition);
 
           return (
-            <div key={p.id} className="glass-card rounded-2xl p-6">
+            <div key={p.id} className="glass-card rounded-2xl p-4 sm:p-6">
               {/* Name row */}
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-hero flex items-center justify-center text-white font-bold">
                     {p.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
                     <p className="font-bold text-foreground">{p.name}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">{p.role}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{p.role.toLowerCase()}</p>
                   </div>
                 </div>
-                <div className={`px-3 py-1.5 rounded-full text-sm font-bold ${p.netPosition >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                <div className={`px-3 py-1.5 rounded-full text-sm font-bold whitespace-nowrap ${p.netPosition >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
                   {owedOrOwes} {fmt(netAbs)}
                 </div>
               </div>
@@ -208,29 +205,29 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
               {/* Breakdown */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-blue-50 rounded-xl p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Capital Contributed</p>
-                  <p className="font-bold text-blue-700">{fmt(p.ownPocket)}</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Contributed</p>
+                  <Money value={p.ownPocket} className="font-bold text-blue-700" />
                   <p className="text-[10px] text-muted-foreground mt-0.5">own pocket</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Equal Share</p>
-                  <p className="font-bold text-foreground">{fmt(p.equalShare)}</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Equal share</p>
+                  <Money value={p.equalShare} className="font-bold text-foreground" />
                   <p className="text-[10px] text-muted-foreground mt-0.5">should pay</p>
                 </div>
                 <div className="bg-green-50 rounded-xl p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Income Share</p>
-                  <p className="font-bold text-green-700">{fmt(p.incomeShare)}</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Income share</p>
+                  <Money value={p.incomeShare} className="font-bold text-green-700" />
                   <p className="text-[10px] text-muted-foreground mt-0.5">1/3 of distributable</p>
                 </div>
                 <div className="bg-red-50 rounded-xl p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Loan Liability</p>
-                  <p className="font-bold text-red-600">{fmt(p.loanSharePerPartner)}</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Loan share</p>
+                  <Money value={p.loanSharePerPartner} className="font-bold text-red-600" />
                   <p className="text-[10px] text-muted-foreground mt-0.5">1/3 of loan</p>
                 </div>
               </div>
 
               {/* Net position explanation */}
-              <div className="mt-4 pt-4 border-t border-border/40 flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="mt-4 pt-4 border-t border-border/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">{fmt(p.ownPocket)}</span>
                 <span>contributed</span>
                 <ArrowRight size={12} />
@@ -238,9 +235,7 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
                 <span>equal share</span>
                 <span className="ml-auto">
                   Net:{' '}
-                  <span className={`font-bold ${p.netPosition >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                    {p.netPosition >= 0 ? '+' : ''}{fmt(p.netPosition)}
-                  </span>
+                  <Money value={p.netPosition} sign className={`font-bold ${p.netPosition >= 0 ? 'text-green-600' : 'text-red-500'}`} />
                 </span>
               </div>
             </div>
