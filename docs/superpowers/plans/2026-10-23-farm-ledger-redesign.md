@@ -224,7 +224,7 @@
 - Consumes: Task 1 labels/categories; Task 4 delete guard.
 - Behaviour:
   - Expenses list = `EXPENDITURE` entries **without** a linked `purchasePayment`; summary card main "Spent", others "Paid by partners" / "From farm money"; rows show `sourceLabel(source, partner.name)`.
-  - `EntryForm` becomes an expense form: no Income/Expenditure toggle (hidden `type=EXPENDITURE`), title "New expense", button "+ Expense". `createLedgerEntry` rejects `type: 'INCOME'` with "Income comes from client payments in Sales."
+  - `EntryForm` becomes an expense form: no Income/Expenditure toggle (hidden `type=EXPENDITURE`), title "New expense", button "+ Expense". `ledgerEntrySchema` rejects `type: 'INCOME'` with "Income comes from client payments in Sales." (so `createLedgerEntry` does too).
   - Partners tab: per-partner "Paid by them" now includes farmer payments paid by that partner (they are `OWN_POCKET` entries already — verify, no code change expected beyond labels); no loan figures.
 - [ ] **Step 1: Write failing test** in `src/lib/ledger-schemas.test.ts`: `ledgerEntrySchema.safeParse({ type: 'INCOME', amount: 100, category: 'FRUIT_SALES', date: '2026-10-01' })` fails with message "Income comes from client payments in Sales." (the refusal lives in the schema, so the action inherits it).
 - [ ] **Step 2: Run** `npx vitest run src/lib/ledger-schemas.test.ts` → FAIL. **Step 3: Implement** the schema refinement, the Expenses page and the `EntryForm` changes.
