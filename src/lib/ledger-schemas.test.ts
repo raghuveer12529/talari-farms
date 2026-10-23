@@ -4,7 +4,7 @@ import { ledgerEntrySchema, FUND_SOURCE_LABELS } from '@/lib/ledger-schemas';
 const validEntry = {
   type: 'EXPENDITURE',
   amount: '1250.50',
-  category: 'SEEDS',
+  category: 'TRANSPORT',
   date: '2026-07-01',
   source: 'OWN_POCKET',
   notes: null,
@@ -125,6 +125,12 @@ describe('ledgerEntrySchema — recording on another partner\'s behalf', () => {
 });
 
 describe('new expense categories', () => {
+  it('rejects an unknown category on an expenditure', () => {
+    const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'SEEDS' });
+    expect(r.success).toBe(false);
+    expect(r.error!.issues.map((i) => i.message)).toContain('Pick a category from the list.');
+  });
+
   it('accepts a FUEL expenditure paid from farm money', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'FUEL', source: 'FARM_INCOME' });
     expect(r.success).toBe(true);

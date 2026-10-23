@@ -72,6 +72,9 @@ export const ledgerEntrySchema = z
     if (d.type === 'EXPENDITURE' && !d.source) {
       ctx.addIssue({ code: 'custom', path: ['source'], message: 'Fund source is required on an expenditure' });
     }
+    if (d.type === 'EXPENDITURE' && !(EXPENSE_CATEGORIES as readonly string[]).includes(d.category)) {
+      ctx.addIssue({ code: 'custom', path: ['category'], message: 'Pick a category from the list.' });
+    }
     if (d.category === 'OTHER' && !d.notes) {
       ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Notes are required when category is OTHER' });
     }
