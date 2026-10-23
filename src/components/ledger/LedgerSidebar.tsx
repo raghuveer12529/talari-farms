@@ -6,22 +6,42 @@ import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import {
   LayoutDashboard,
-  BookOpen,
-  Landmark,
-  Scale,
+  TrendingUp,
+  ShoppingBasket,
+  Receipt,
   Users,
+  Settings,
   LogOut,
   Leaf,
 } from 'lucide-react';
 
 const navItems = [
-  { label: 'Dashboard', href: '/ledger', icon: LayoutDashboard },
-  { label: 'Entries', href: '/ledger/entries', icon: BookOpen },
-  { label: 'Loans', href: '/ledger/loans', icon: Landmark },
-  { label: 'Settlement', href: '/ledger/settlement', icon: Scale },
+  { label: 'Home', href: '/ledger', icon: LayoutDashboard },
+  { label: 'Sales', href: '/ledger/sales', icon: TrendingUp },
+  { label: 'Buying', href: '/ledger/buying', icon: ShoppingBasket },
+  { label: 'Expenses', href: '/ledger/expenses', icon: Receipt },
+  { label: 'Partners', href: '/ledger/partners', icon: Users },
 ];
 
-const adminItems = [{ label: 'Partners', href: '/ledger/admin', icon: Users }];
+const settingsItem = { label: 'Settings', href: '/ledger/settings', icon: Settings };
+
+function NavLink({ item, pathname }: { item: (typeof navItems)[0]; pathname: string }) {
+  const isActive = pathname === item.href;
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+        isActive
+          ? 'bg-gradient-hero text-white shadow-soft'
+          : 'text-foreground/70 hover:text-foreground hover:bg-primary/5'
+      }`}
+    >
+      <Icon size={18} />
+      {item.label}
+    </Link>
+  );
+}
 
 interface Props {
   role: 'ADMIN' | 'PARTNER';
@@ -30,26 +50,6 @@ interface Props {
 
 export default function LedgerSidebar({ role, userName }: Props) {
   const pathname = usePathname();
-
-  const items = role === 'ADMIN' ? [...navItems, ...adminItems] : navItems;
-
-  const NavLink = ({ item }: { item: (typeof items)[0] }) => {
-    const isActive = pathname === item.href;
-    const Icon = item.icon;
-    return (
-      <Link
-        href={item.href}
-        className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-          isActive
-            ? 'bg-gradient-hero text-white shadow-soft'
-            : 'text-foreground/70 hover:text-foreground hover:bg-primary/5'
-        }`}
-      >
-        <Icon size={18} />
-        {item.label}
-      </Link>
-    );
-  };
 
   const sidebar = (
     <div className="flex flex-col h-full">
@@ -66,10 +66,16 @@ export default function LedgerSidebar({ role, userName }: Props) {
 
       {/* Nav */}
       <nav className="flex flex-col gap-1 px-3 flex-1">
-        {items.map((item) => (
-          <NavLink key={item.href} item={item} />
+        {navItems.map((item) => (
+          <NavLink key={item.href} item={item} pathname={pathname} />
         ))}
       </nav>
+
+      {role === 'ADMIN' && (
+        <div className="px-3 mt-4">
+          <NavLink item={settingsItem} pathname={pathname} />
+        </div>
+      )}
 
       {/* User + signout */}
       <div className="px-3 py-4 border-t border-border/40 mt-4">
@@ -108,13 +114,24 @@ export default function LedgerSidebar({ role, userName }: Props) {
           </div>
           <span className="text-sm font-bold text-foreground">Talari Farms Ledger</span>
         </div>
-        <button
-          onClick={() => signOut({ callbackUrl: '/ledger/login' })}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors"
-        >
-          <LogOut size={14} />
-          Sign out
-        </button>
+        <div className="flex items-center gap-1">
+          {role === 'ADMIN' && (
+            <Link
+              href="/ledger/settings"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <Settings size={14} />
+              Settings
+            </Link>
+          )}
+          <button
+            onClick={() => signOut({ callbackUrl: '/ledger/login' })}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors"
+          >
+            <LogOut size={14} />
+            Sign out
+          </button>
+        </div>
       </header>
 
       {/* Mobile tab bar */}
@@ -123,7 +140,7 @@ export default function LedgerSidebar({ role, userName }: Props) {
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-md border-t border-border/40 pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="flex">
-          {items.map((item) => {
+          {navItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
             return (

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Validation for the partner ledger (loans + income/expenditure).
+ * Validation for the partner ledger (income/expenditure).
  *
  * These run on the server: the ledger forms post directly to server actions,
  * so the HTML `required` / `min` attributes are hints, not enforcement.
@@ -26,6 +26,24 @@ const optionalText = z
   .nullish()
   .transform((v) => v?.trim() || null);
 
+/** Expense categories offered on new entries. */
+export const EXPENSE_CATEGORIES = [
+  'TRANSPORT',
+  'FUEL',
+  'PACKING',
+  'FERTILIZER_PESTICIDES',
+  'LABOUR',
+  'EQUIPMENT',
+  'FOOD',
+  'OTHER',
+] as const;
+
+/** Income categories (what was sold). */
+export const SALE_PRODUCTS = ['FRUIT_SALES', 'JUICE_SALES', 'POWDER_SALES', 'OIL_SALES'] as const;
+
+/** Category used when paying farmers for fruit bought. */
+export const FARMER_PAYMENT_CATEGORY = 'FARMER_PAYMENT';
+
 export const ledgerEntrySchema = z
   .object({
     type: z.enum(['INCOME', 'EXPENDITURE']),
@@ -34,7 +52,7 @@ export const ledgerEntrySchema = z
     date: z.coerce.date(),
     // LOAN_FUNDS is retired: historical rows keep it, new entries cannot use it.
     source: z
-      .enum(['OWN_POCKET', 'FARM_INCOME'], 'Fund source must be Own Pocket or Farm Income')
+      .enum(['OWN_POCKET', 'FARM_INCOME'], 'Fund source must be Paid by partner or Farm money')
       .nullish(),
     notes: optionalText,
     /** Set when one partner records a spend another partner paid for. */
@@ -61,24 +79,7 @@ export const ledgerEntrySchema = z
   // Income is never funded from a pocket or a loan — keep the column clean.
   .transform((d) => ({ ...d, source: d.type === 'INCOME' ? null : d.source ?? null }));
 
-export const loanSchema = z.object({
-  amount: money,
-  source: z.string().trim().min(1, 'Lender / source is required'),
-  description: optionalText,
-  date: z.coerce.date(),
-  notes: optionalText,
-});
-
-export const repaymentSchema = z.object({
-  loanId: z.string().trim().min(1, 'Loan is required'),
-  amount: money,
-  date: z.coerce.date(),
-  notes: optionalText,
-});
-
 export type LedgerEntryInput = z.infer<typeof ledgerEntrySchema>;
-export type LoanInput = z.infer<typeof loanSchema>;
-export type RepaymentInput = z.infer<typeof repaymentSchema>;
 
 /**
  * Display labels for every fund source, retired values included — historical
@@ -86,9 +87,9 @@ export type RepaymentInput = z.infer<typeof repaymentSchema>;
  * a binary ternary and mislabelled farm income as loan funds.
  */
 export const FUND_SOURCE_LABELS: Record<'OWN_POCKET' | 'FARM_INCOME' | 'LOAN_FUNDS', string> = {
-  OWN_POCKET: 'Own Pocket',
-  FARM_INCOME: 'Farm Income',
-  LOAN_FUNDS: 'Loan Funds',
+  OWN_POCKET: 'Paid by partner',
+  FARM_INCOME: 'Farm money',
+  LOAN_FUNDS: 'Loan funds',
 };
 
 /** Tailwind text colour per fund source. */

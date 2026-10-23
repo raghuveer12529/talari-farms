@@ -20,8 +20,8 @@ function formatRupees(n: number): string {
 
 function revalidateLedger() {
   revalidatePath('/ledger');
-  revalidatePath('/ledger/entries');
-  revalidatePath('/ledger/settlement');
+  revalidatePath('/ledger/expenses');
+  revalidatePath('/ledger/partners');
 }
 
 export async function createLedgerEntry(formData: FormData): Promise<LedgerResult> {

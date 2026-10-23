@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ledgerEntrySchema, loanSchema, repaymentSchema, FUND_SOURCE_LABELS } from '@/lib/ledger-schemas';
+import { ledgerEntrySchema, FUND_SOURCE_LABELS } from '@/lib/ledger-schemas';
 
 const validEntry = {
   type: 'EXPENDITURE',
@@ -124,37 +124,10 @@ describe('ledgerEntrySchema — recording on another partner\'s behalf', () => {
   });
 });
 
-describe('loanSchema', () => {
-  const validLoan = { amount: '50000', source: 'HDFC Bank', description: null, date: '2026-07-01', notes: null };
-
-  it('accepts a valid loan', () => {
-    expect(loanSchema.parse(validLoan).amount).toBe(50000);
-  });
-
-  it('rejects a non-positive amount', () => {
-    expect(loanSchema.safeParse({ ...validLoan, amount: '0' }).success).toBe(false);
-  });
-
-  it('requires a lender source', () => {
-    const r = loanSchema.safeParse({ ...validLoan, source: '  ' });
-    expect(r.success).toBe(false);
-    expect(r.error!.issues[0].message).toMatch(/lender|source/i);
-  });
-});
-
-describe('repaymentSchema', () => {
-  const validRepayment = { loanId: 'clx123', amount: '2500', date: '2026-07-01', notes: null };
-
-  it('accepts a valid repayment', () => {
-    expect(repaymentSchema.parse(validRepayment).amount).toBe(2500);
-  });
-
-  it('requires a loan id', () => {
-    expect(repaymentSchema.safeParse({ ...validRepayment, loanId: '' }).success).toBe(false);
-  });
-
-  it('rejects a non-numeric amount', () => {
-    expect(repaymentSchema.safeParse({ ...validRepayment, amount: 'abc' }).success).toBe(false);
+describe('new expense categories', () => {
+  it('accepts a FUEL expenditure paid from farm money', () => {
+    const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'FUEL', source: 'FARM_INCOME' });
+    expect(r.success).toBe(true);
   });
 });
 

@@ -77,8 +77,7 @@ export default function AdminClient({ users: initialUsers, currentUserId }: Prop
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Manage"
-        accent="Partners"
+        title="Settings"
         action={
           <button
             onClick={() => setAddOpen(true)}

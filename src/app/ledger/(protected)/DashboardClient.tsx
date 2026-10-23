@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Money from '@/components/ledger/Money';
 import SummaryCard from '@/components/ledger/SummaryCard';
+import { categoryLabel } from '@/lib/ledger-labels';
 import { formatDate } from '@/lib/format';
 
 interface Entry {
@@ -30,11 +31,6 @@ interface Props {
 }
 
 const FARM = 'FARM';
-
-function formatCategory(cat: string) {
-  const words = cat.replace(/_/g, ' ').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 function sum(entries: Entry[]) {
   return entries.reduce((s, e) => s + e.amount, 0);
@@ -74,7 +70,7 @@ function CategoryBars({
             return (
               <li key={r.category}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-semibold text-foreground truncate">{formatCategory(r.category)}</span>
+                  <span className="font-semibold text-foreground truncate">{categoryLabel(r.category)}</span>
                   <span className="shrink-0 text-muted-foreground">
                     <Money value={r.amount} className="font-semibold text-foreground" /> · {pct}%
                   </span>
@@ -110,7 +106,7 @@ function EntryList({ title, entries, showPartner }: { title: string; entries: En
                   className={`h-2 w-2 shrink-0 rounded-full ${e.type === 'INCOME' ? 'bg-green-500' : 'bg-red-400'}`}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{formatCategory(e.category)}</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{categoryLabel(e.category)}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {formatDate(e.date)}
                     {showPartner && <> · {e.partner.name}</>}

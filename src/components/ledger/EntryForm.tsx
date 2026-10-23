@@ -3,16 +3,13 @@
 import { useState, useTransition } from 'react';
 import { createLedgerEntry } from '@/actions/ledger';
 import { X, Plus } from 'lucide-react';
+import { EXPENSE_CATEGORIES, SALE_PRODUCTS } from '@/lib/ledger-schemas';
+import { categoryLabel } from '@/lib/ledger-labels';
 
 const INPUT =
   'w-full bg-input border border-border/40 rounded-[0.875rem] px-4 py-3 text-[14px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 transition-all';
 
-const INCOME_CATEGORIES = ['FRUIT_SALES', 'JUICE_SALES', 'POWDER_SALES', 'OIL_SALES', 'OTHER'];
-const EXPENDITURE_CATEGORIES = ['SETUP', 'FERTILIZER', 'LABOR', 'EQUIPMENT', 'MAINTENANCE', 'UTILITIES', 'OTHER'];
-
-function formatCategoryLabel(cat: string) {
-  return cat.replace(/_/g, ' ');
-}
+const INCOME_CATEGORIES: readonly string[] = [...SALE_PRODUCTS, 'OTHER'];
 
 /** Smoothly opens/closes a form section; hidden fields are disabled so they aren't submitted. */
 function Reveal({ show, children }: { show: boolean; children: React.ReactNode }) {
@@ -49,7 +46,7 @@ export default function EntryForm({
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
-  const categories = type === 'INCOME' ? INCOME_CATEGORIES : EXPENDITURE_CATEGORIES;
+  const categories = type === 'INCOME' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   function handleTypeChange(newType: 'INCOME' | 'EXPENDITURE') {
     setType(newType);
@@ -142,7 +139,7 @@ export default function EntryForm({
                 >
                   <option value="" disabled>Select category…</option>
                   {categories.map((c) => (
-                    <option key={c} value={c}>{formatCategoryLabel(c)}</option>
+                    <option key={c} value={c}>{categoryLabel(c)}</option>
                   ))}
                 </select>
               </div>
@@ -150,7 +147,7 @@ export default function EntryForm({
               {/* Source — only for expenditure */}
               <Reveal show={type === 'EXPENDITURE'}>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-bold text-foreground">Funded From *</label>
+                  <label className="text-sm font-bold text-foreground">Paid from *</label>
                   <select
                     name="source"
                     required
@@ -159,9 +156,9 @@ export default function EntryForm({
                     onChange={(e) => setSource(e.target.value)}
                     className={INPUT}
                   >
-                    <option value="" disabled>Select source…</option>
-                    <option value="OWN_POCKET">Own Pocket (adds to capital)</option>
-                    <option value="FARM_INCOME">Farm Income (money in the bank)</option>
+                    <option value="" disabled>Select…</option>
+                    <option value="OWN_POCKET">Paid by partner (adds to your capital)</option>
+                    <option value="FARM_INCOME">Farm money</option>
                   </select>
                 </div>
               </Reveal>
@@ -171,7 +168,7 @@ export default function EntryForm({
               {partners.length > 0 && (
                 <Reveal show={type === 'EXPENDITURE' && source === 'OWN_POCKET'}>
                   <div className="space-y-1.5">
-                    <label className="text-sm font-bold text-foreground">Paid By *</label>
+                    <label className="text-sm font-bold text-foreground">Paid by *</label>
                     <select
                       name="paidById"
                       defaultValue={currentUserId ?? ''}

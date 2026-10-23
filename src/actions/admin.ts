@@ -29,7 +29,7 @@ export async function createPartner(formData: FormData) {
     data: { name, email, passwordHash, role: role as 'ADMIN' | 'PARTNER' },
   });
 
-  revalidatePath('/ledger/admin');
+  revalidatePath('/ledger/settings');
 }
 
 export async function deletePartner(id: string) {
@@ -39,7 +39,7 @@ export async function deletePartner(id: string) {
   if (session!.user.id === id) throw new Error('Cannot delete yourself');
 
   await prisma.user.delete({ where: { id } });
-  revalidatePath('/ledger/admin');
+  revalidatePath('/ledger/settings');
 }
 
 export async function changePassword(formData: FormData) {
@@ -55,5 +55,5 @@ export async function changePassword(formData: FormData) {
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
 
-  revalidatePath('/ledger/admin');
+  revalidatePath('/ledger/settings');
 }

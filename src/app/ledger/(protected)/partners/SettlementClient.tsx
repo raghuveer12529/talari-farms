@@ -33,22 +33,6 @@ interface Entry {
   partner: { id: string; name: string };
 }
 
-interface Repayment {
-  id: string;
-  amount: number;
-  date: Date;
-  paidById: string;
-  paidBy: { id: string; name: string };
-}
-
-interface Loan {
-  id: string;
-  amount: number;
-  source: string;
-  date: Date;
-  repayments: Repayment[];
-}
-
 interface Partner {
   id: string;
   name: string;
@@ -57,7 +41,6 @@ interface Partner {
 
 interface Props {
   entries: Entry[];
-  loans: Loan[];
   partners: Partner[];
 }
 
@@ -69,7 +52,7 @@ const PERIODS: { label: string; short: string; value: Period }[] = [
   { label: 'All Time', short: 'All', value: 'ALL' },
 ];
 
-export default function SettlementClient({ entries, loans, partners }: Props) {
+export default function SettlementClient({ entries, partners }: Props) {
   const [period, setPeriod] = useState<Period>('ALL');
 
   const { filteredEntries, stats } = useMemo(() => {
@@ -80,36 +63,29 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
 
     const totalIncome = filtered.filter((e) => e.type === 'INCOME').reduce((s, e) => s + e.amount, 0);
     const totalOwnPocket = filtered.filter((e) => e.type === 'EXPENDITURE' && e.source === 'OWN_POCKET').reduce((s, e) => s + e.amount, 0);
-    const totalLoanFunded = filtered.filter((e) => e.type === 'EXPENDITURE' && e.source === 'LOAN_FUNDS').reduce((s, e) => s + e.amount, 0);
     const totalFarmIncomeSpent = filtered.filter((e) => e.type === 'EXPENDITURE' && e.source === 'FARM_INCOME').reduce((s, e) => s + e.amount, 0);
     const equalShare = totalOwnPocket / (partners.length || 1);
     // Income the farm spent on itself is no longer distributable.
     const distributableIncome = totalIncome - totalFarmIncomeSpent;
     const incomeShare = distributableIncome / (partners.length || 1);
 
-    const totalLoaned = loans.reduce((s, l) => s + l.amount, 0);
-    const totalRepaid = loans.flatMap((l) => l.repayments).reduce((s, r) => s + r.amount, 0);
-    const loanOutstanding = totalLoaned - totalRepaid;
-    const loanSharePerPartner = loanOutstanding / (partners.length || 1);
-
     const partnerStats = partners.map((p) => {
       const ownPocket = filtered.filter((e) => e.type === 'EXPENDITURE' && e.source === 'OWN_POCKET' && e.partnerId === p.id).reduce((s, e) => s + e.amount, 0);
-      const loanFunded = filtered.filter((e) => e.type === 'EXPENDITURE' && e.source === 'LOAN_FUNDS' && e.partnerId === p.id).reduce((s, e) => s + e.amount, 0);
       const income = filtered.filter((e) => e.type === 'INCOME' && e.partnerId === p.id).reduce((s, e) => s + e.amount, 0);
       const netPosition = ownPocket - equalShare;
 
-      return { ...p, ownPocket, loanFunded, income, netPosition, equalShare, incomeShare, loanSharePerPartner };
+      return { ...p, ownPocket, income, netPosition, equalShare, incomeShare };
     });
 
     return {
       filteredEntries: filtered,
-      stats: { totalIncome, totalOwnPocket, totalLoanFunded, totalFarmIncomeSpent, distributableIncome, equalShare, incomeShare, loanOutstanding, loanSharePerPartner, partnerStats },
+      stats: { totalIncome, totalOwnPocket, totalFarmIncomeSpent, distributableIncome, equalShare, incomeShare, partnerStats },
     };
-  }, [entries, loans, partners, period]);
+  }, [entries, partners, period]);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settlement" accent="View" />
+      <PageHeader title="Partners" />
 
       {/* Period filter */}
       <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
@@ -130,7 +106,7 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
       </div>
 
       {/* Overall summary */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={14} className="text-green-600" />
@@ -145,7 +121,7 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
         <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingDown size={14} className="text-blue-600" />
-            <span className="text-xs font-semibold text-muted-foreground">Own pocket</span>
+            <span className="text-xs font-semibold text-muted-foreground">Paid by partners</span>
           </div>
           <Money value={stats.totalOwnPocket} className="font-display text-xl font-bold text-blue-600" />
           <p className="text-[11px] text-muted-foreground mt-1">{fmt(stats.equalShare)} equal share</p>
@@ -154,23 +130,14 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
         <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <Landmark size={14} className="text-primary" />
-            <span className="text-xs font-semibold text-muted-foreground">Spent from income</span>
+            <span className="text-xs font-semibold text-muted-foreground">Spent from farm money</span>
           </div>
           <Money value={stats.totalFarmIncomeSpent} className="font-display text-xl font-bold text-primary" />
           <p className="text-[11px] text-muted-foreground mt-1">
             {fmt(stats.distributableIncome)} left to distribute
-            {stats.totalLoanFunded > 0 ? ` · ${fmt(stats.totalLoanFunded)} legacy loan-funded` : ''}
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Scale size={14} className="text-foreground" />
-            <span className="text-xs font-semibold text-muted-foreground">Loan due</span>
-          </div>
-          <Money value={stats.loanOutstanding} className="font-display text-xl font-bold text-red-500" />
-          <p className="text-[11px] text-muted-foreground mt-1">{fmt(stats.loanSharePerPartner)} per partner</p>
-        </div>
       </div>
 
       {/* Per-partner settlement */}
@@ -203,11 +170,11 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
               </div>
 
               {/* Breakdown */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
                 <div className="bg-blue-50 rounded-xl p-3">
                   <p className="text-[11px] font-semibold text-muted-foreground mb-1">Contributed</p>
                   <Money value={p.ownPocket} className="font-bold text-blue-700" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">own pocket</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">paid by partner</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-3">
                   <p className="text-[11px] font-semibold text-muted-foreground mb-1">Equal share</p>
@@ -218,11 +185,6 @@ export default function SettlementClient({ entries, loans, partners }: Props) {
                   <p className="text-[11px] font-semibold text-muted-foreground mb-1">Income share</p>
                   <Money value={p.incomeShare} className="font-bold text-green-700" />
                   <p className="text-[10px] text-muted-foreground mt-0.5">1/3 of distributable</p>
-                </div>
-                <div className="bg-red-50 rounded-xl p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Loan share</p>
-                  <Money value={p.loanSharePerPartner} className="font-bold text-red-600" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">1/3 of loan</p>
                 </div>
               </div>
 
