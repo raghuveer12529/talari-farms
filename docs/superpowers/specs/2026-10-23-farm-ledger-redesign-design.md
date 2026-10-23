@@ -95,7 +95,7 @@ The existing rules carry over unchanged and apply to all three:
 - Client, date, product, **accepted qty**, rejected qty (optional, informational), rate and unit (copied from client), amount, notes, who recorded it.
 - **Product** is one of the existing sale categories: Fruit (`FRUIT_SALES`, default), Juice, Powder, Oil. It becomes the category of the income entries its payments create.
 - *My call:* the client's rate and unit are for **fruit** (every client in the sheet buys only Gac fruit at one price). For Juice, Powder or Oil deliveries the amount is typed directly — no rate, no override notes needed. A per-product price list can come later if clients start buying other products.
-- **Amount** defaults to accepted qty × rate (rounded to the rupee) and can be overridden — notes then required (real case: Grammiq weighed in kg, pays per piece). Decimal quantities allowed (6.5 kg, 62.375 kg).
+- **Amount** defaults to accepted qty × rate (rounded to the paisa — the sheet has 62.375 kg × ₹220 = ₹13,722.50) and can be overridden — notes then required (real case: Grammiq weighed in kg, pays per piece). Decimal quantities allowed (6.5 kg, 62.375 kg).
 - **Status** (derived): paid 0 → **Delivered**; 0 < paid < amount → **Part paid** (with balance left); paid = amount → **Paid**.
 - Any partner can record. Edit/delete by recorder or ADMIN. With no payments: freely editable/deletable. *My call:* once any payment exists, client, product and date are locked; qty/rate/amount/notes stay editable but amount can never go below what has been paid; deletion needs the payments removed first.
 
