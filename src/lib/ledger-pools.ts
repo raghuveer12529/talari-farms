@@ -59,3 +59,6 @@ const FARM_FUNDS_LOCK_KEY = 727001;
 export async function lockFarmFunds(tx: Prisma.TransactionClient): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${FARM_FUNDS_LOCK_KEY}::bigint)`;
 }
+
+/** Remote Postgres round-trips can make the 5s default too tight for multi-step transactions. */
+export const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 };

@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { prisma } from '@/lib/prisma';
 import type { LedgerResult } from '@/lib/ledger-auth';
 import { assertLedgerWriter } from '@/lib/ledger-auth';
-import { getFarmFundsTotals, incomeDeletionOverdraws, lockFarmFunds } from '@/lib/ledger-pools';
+import { getFarmFundsTotals, incomeDeletionOverdraws, lockFarmFunds, TX_OPTIONS } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
 import {
   balanceLeft,
@@ -17,9 +17,6 @@ import type { ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib
 export type Db = typeof prisma;
 export type Actor = { id: string; role: string };
 type Result = Promise<LedgerResult & { id?: string }>;
-
-/** Remote Postgres round-trips can make the 5s default too tight for multi-step transactions. */
-const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 };
 
 const NO_PERMISSION = 'You do not have permission to do this.';
 

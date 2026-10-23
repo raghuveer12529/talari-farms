@@ -91,3 +91,6 @@ export const paymentMadeSchema = paymentReceivedSchema
 export type ClientRateInput = z.infer<typeof clientRateSchema>;
 export type DeliveryInput = z.infer<ReturnType<typeof deliverySchemaFor>>;
 export type PaymentReceivedInput = z.infer<typeof paymentReceivedSchema>;
+export type FarmerInput = z.infer<typeof farmerSchema>;
+export type PurchaseInput = z.infer<ReturnType<typeof purchaseSchemaFor>>;
+export type PaymentMadeInput = z.infer<typeof paymentMadeSchema>;

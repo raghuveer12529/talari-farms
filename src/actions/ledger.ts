@@ -12,6 +12,7 @@ import {
   exceedsPool,
   incomeDeletionOverdraws,
   lockFarmFunds,
+  TX_OPTIONS,
 } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
 
@@ -88,7 +89,7 @@ export async function createLedgerEntry(formData: FormData): Promise<LedgerResul
       include: { partner: true },
     });
     return { ok: true as const, entry };
-  });
+  }, TX_OPTIONS);
 
   if (!created.ok) return created;
   const entry = created.entry;
@@ -142,7 +143,7 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
     }
     await tx.ledgerEntry.delete({ where: { id } });
     return { ok: true as const };
-  });
+  }, TX_OPTIONS);
   if (!outcome.ok) return outcome;
 
   await logAudit({
