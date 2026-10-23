@@ -11,7 +11,7 @@ import { z } from 'zod';
 export const MAX_AMOUNT = 9_999_999_999.99;
 
 /** A rupee amount: positive, within Decimal(12,2), and no finer than paise. */
-const money = z.coerce
+export const money = z.coerce
   .number()
   .refine((n) => n > 0, 'Amount must be positive')
   .refine((n) => n <= MAX_AMOUNT, 'Amount is too large')
@@ -21,7 +21,7 @@ const money = z.coerce
   );
 
 /** Optional free text: trims, and stores blank as null rather than "". */
-const optionalText = z
+export const optionalText = z
   .string()
   .nullish()
   .transform((v) => v?.trim() || null);

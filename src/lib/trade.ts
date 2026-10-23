@@ -1,0 +1,78 @@
+/** Pure rules for deliveries (client trades), purchases (farmer trades) and their payments. */
+
+const TOLERANCE = 0.005;
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Rupees as ₹1,995 or ₹13,722.50 (en-IN grouping, decimals only when needed). */
+export function formatRupees(n: number): string {
+  const whole = Math.abs(n - Math.round(n)) < 1e-9;
+  return (
+    '₹' +
+    new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
+    }).format(n)
+  );
+}
+
+/** qty × rate, rounded to paise. */
+export function lineAmount(qty: number, rate: number): number {
+  return round2(qty * rate);
+}
+
+export type PayState = 'UNPAID' | 'PART_PAID' | 'PAID';
+
+export function payState(amount: number, paid: number): PayState {
+  if (paid <= TOLERANCE) return 'UNPAID';
+  if (paid >= amount - TOLERANCE) return 'PAID';
+  return 'PART_PAID';
+}
+
+export const DELIVERY_STATUS_LABELS: Record<PayState, string> = {
+  UNPAID: 'Delivered',
+  PART_PAID: 'Part paid',
+  PAID: 'Paid',
+};
+
+export const PURCHASE_STATUS_LABELS: Record<PayState, string> = {
+  UNPAID: 'To pay',
+  PART_PAID: 'Part paid',
+  PAID: 'Paid',
+};
+
+export function balanceLeft(amount: number, paid: number): number {
+  return Math.max(0, round2(amount - paid));
+}
+
+export function exceedsBalance(payment: number, amount: number, paid: number): boolean {
+  return payment > balanceLeft(amount, paid) + TOLERANCE;
+}
+
+type TradeKey = { partyId: string; date: Date; product?: string };
+
+export function checkTradeEdit(
+  current: TradeKey,
+  next: TradeKey & { amount: number },
+  paid: number,
+): string | null {
+  if (paid > 0) {
+    const changed =
+      current.partyId !== next.partyId ||
+      current.date.getTime() !== next.date.getTime() ||
+      current.product !== next.product;
+    if (changed) {
+      return "This has payments recorded, so the client/farmer, date and product can't be changed.";
+    }
+  }
+  if (next.amount < paid - TOLERANCE) {
+    return `Amount can't be less than the ${formatRupees(paid)} already paid.`;
+  }
+  return null;
+}
+
+export function checkTradeDelete(paymentCount: number): string | null {
+  return paymentCount > 0 ? 'Remove its payments first.' : null;
+}
