@@ -87,3 +87,7 @@ export const paymentMadeSchema = paymentReceivedSchema
       ctx.addIssue({ code: 'custom', path: ['paidById'], message: "Farm money payments can't have a partner payer" });
     }
   });
+
+export type ClientRateInput = z.infer<typeof clientRateSchema>;
+export type DeliveryInput = z.infer<ReturnType<typeof deliverySchemaFor>>;
+export type PaymentReceivedInput = z.infer<typeof paymentReceivedSchema>;

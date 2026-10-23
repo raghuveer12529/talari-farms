@@ -7,6 +7,8 @@ import {
   checkTradeEdit,
   checkTradeDelete,
   formatRupees,
+  paymentNote,
+  farmerPaymentNote,
   DELIVERY_STATUS_LABELS,
   PURCHASE_STATUS_LABELS,
 } from '@/lib/trade';
@@ -79,5 +81,18 @@ describe('formatRupees', () => {
 describe('farm money payments', () => {
   it('uses the shared pool rule', () => {
     expect(exceedsPool(5000, farmFundsAvailable(4000, 0))).toBe(true);
+  });
+});
+
+describe('payment notes', () => {
+  it('formats the client payment note', () => {
+    expect(paymentNote('Lulu Mall – (HYD)', new Date('2026-10-08'))).toBe(
+      'Payment from Lulu Mall – (HYD) for delivery on 8 Oct 2026',
+    );
+  });
+  it('formats the farmer payment note', () => {
+    expect(farmerPaymentNote('Parasuram', new Date('2026-10-09'))).toBe(
+      'Paid Parasuram for purchase on 9 Oct 2026',
+    );
   });
 });

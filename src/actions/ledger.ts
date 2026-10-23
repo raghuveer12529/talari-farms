@@ -115,6 +115,14 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
     return { ok: false, error: 'You can only delete entries you paid for or recorded.' };
   }
 
+  const linked = await prisma.ledgerEntry.findUnique({
+    where: { id },
+    select: { deliveryPayment: { select: { id: true } }, purchasePayment: { select: { id: true } } },
+  });
+  if (linked?.deliveryPayment || linked?.purchasePayment) {
+    return { ok: false, error: 'This came from a payment — remove it from the delivery or purchase instead.' };
+  }
+
   // Removing income that has already been spent from would leave the farm-funds
   // pool overdrawn, so refuse rather than let it go negative.
   if (entry.type === 'INCOME') {

@@ -76,3 +76,18 @@ export function checkTradeEdit(
 export function checkTradeDelete(paymentCount: number): string | null {
   return paymentCount > 0 ? 'Remove its payments first.' : null;
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** 8 Oct 2026 (UTC, no leading zero) — dates are stored as UTC midnight. */
+function noteDate(d: Date): string {
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+export function paymentNote(clientName: string, deliveryDate: Date): string {
+  return `Payment from ${clientName} for delivery on ${noteDate(deliveryDate)}`;
+}
+
+export function farmerPaymentNote(farmerName: string, purchaseDate: Date): string {
+  return `Paid ${farmerName} for purchase on ${noteDate(purchaseDate)}`;
+}

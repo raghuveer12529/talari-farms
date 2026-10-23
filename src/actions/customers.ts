@@ -81,6 +81,11 @@ export async function deleteCustomer(id: string): Promise<Result> {
     return { ok: false, error: 'Cannot delete a customer with invoices. Cancel them first.' };
   }
 
+  const deliveryCount = await prisma.delivery.count({ where: { customerId: id } });
+  if (deliveryCount > 0) {
+    return { ok: false, error: 'Cannot delete a client with deliveries. Remove them first.' };
+  }
+
   const existing = await prisma.customer.findUnique({ where: { id } });
   await prisma.payment.deleteMany({ where: { customerId: id } });
   await prisma.customer.delete({ where: { id } });
