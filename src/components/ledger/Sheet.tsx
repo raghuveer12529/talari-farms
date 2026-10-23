@@ -1,6 +1,14 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+
+const noopSubscribe = () => () => {};
+/** False on the server and during hydration, true afterwards. */
+function useMounted() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
 
 export const INPUT =
   'w-full bg-input border border-border/40 rounded-[0.875rem] px-4 py-3 text-[14px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 transition-all';
@@ -37,7 +45,11 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  return (
+  const mounted = useMounted();
+  // Portal to <body>: an ancestor with backdrop-filter (.glass-card) would otherwise
+  // become the containing block of this fixed overlay and clip/misplace it.
+  if (!mounted) return null;
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-foreground/20 backdrop-blur-sm">
       <div
         role="dialog"
@@ -57,6 +69,7 @@ export function Sheet({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
