@@ -22,6 +22,7 @@ import * as service from '@/lib/sales-service';
 function revalidateSales() {
   revalidatePath('/ledger');
   revalidatePath('/ledger/sales');
+  revalidatePath('/ledger/sales/owed');
   revalidatePath('/ledger/partners');
 }
 
@@ -101,7 +102,8 @@ export async function updateDelivery(id: string, input: DeliveryInput): Promise<
   const w = await writer();
   if (!w.ok) return w;
   const existing = await prisma.delivery.findUnique({ where: { id } });
-  const keep = existing
+  const keep =
+    existing && existing.product === 'FRUIT_SALES'
     ? { customerId: existing.customerId, rate: existing.rate == null ? null : toNum(existing.rate) }
     : undefined;
   const rate = await clientRateFor((input as { customerId?: unknown } | null)?.customerId, keep);

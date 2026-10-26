@@ -23,6 +23,7 @@ function formatRupees(n: number): string {
 function revalidateLedger() {
   revalidatePath('/ledger');
   revalidatePath('/ledger/expenses');
+  revalidatePath('/ledger/sales');
   revalidatePath('/ledger/partners');
 }
 
@@ -70,7 +71,7 @@ export async function createLedgerEntry(formData: FormData): Promise<LedgerResul
       if (exceedsPool(d.amount, available)) {
         return {
           ok: false as const,
-          error: `Only ${formatRupees(available)} available in farm funds.`,
+          error: `Only ${formatRupees(available)} available in farm money.`,
         };
       }
     }
@@ -100,7 +101,7 @@ export async function createLedgerEntry(formData: FormData): Promise<LedgerResul
     entityId: entry.id,
     summary:
       entry.partnerId === me
-        ? `${d.type === 'INCOME' ? 'Income' : 'Expenditure'} ₹${d.amount} — ${d.category}`
+        ? `Expenditure ₹${d.amount} — ${d.category}`
         : `Expenditure ₹${d.amount} — ${d.category}, recorded on behalf of ${entry.partner.name}`,
   });
   revalidateLedger();
@@ -137,7 +138,7 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
         return {
           ok: false as const,
           error:
-            'Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.',
+            'Cannot delete this income — farm money has already been spent against it. Remove those expenditures first.',
         };
       }
     }

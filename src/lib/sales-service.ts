@@ -264,7 +264,7 @@ export async function deletePaymentReceived(db: Db, actor: Actor, paymentId: str
       return {
         ok: false as const,
         error:
-          'Cannot delete this income — farm funds have already been spent against it. Remove those expenditures first.',
+          'Cannot delete this income — farm money has already been spent against it. Remove those expenditures first.',
       };
     }
 

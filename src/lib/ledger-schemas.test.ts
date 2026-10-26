@@ -59,7 +59,7 @@ describe('ledgerEntrySchema', () => {
   it('requires a fund source on an expenditure', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, source: null });
     expect(r.success).toBe(false);
-    expect(r.error!.issues[0].message).toMatch(/source/i);
+    expect(r.error!.issues[0].message).toBe('Choose who paid: farm money or a partner');
   });
 
   it('accepts an expenditure funded from farm income', () => {
@@ -81,7 +81,7 @@ describe('ledgerEntrySchema', () => {
   it('requires notes when the category is OTHER', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'OTHER', notes: '   ' });
     expect(r.success).toBe(false);
-    expect(r.error!.issues[0].message).toMatch(/notes/i);
+    expect(r.error!.issues[0].message).toBe('Add a note when the category is Other');
   });
 
   it('accepts OTHER when notes are supplied', () => {
@@ -111,7 +111,7 @@ describe('ledgerEntrySchema — recording on another partner\'s behalf', () => {
   it('rejects paidById when the money came from farm income', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, source: 'FARM_INCOME', paidById: 'partner-suresh' });
     expect(r.success).toBe(false);
-    expect(r.error!.issues[0].message).toMatch(/own[- ]pocket/i);
+    expect(r.error!.issues[0].message).toBe("Only money paid by a partner can be recorded on another partner's behalf");
   });
 
   it('treats a blank paidById as not supplied', () => {
@@ -143,5 +143,17 @@ describe('FUND_SOURCE_LABELS', () => {
 
   it('does not label farm income as loan funds', () => {
     expect(FUND_SOURCE_LABELS.FARM_INCOME).not.toMatch(/loan/i);
+  });
+});
+
+describe('ledgerEntrySchema — plain-language errors', () => {
+  it('asks who paid when the source is missing', () => {
+    const r = ledgerEntrySchema.safeParse({ ...validEntry, source: null });
+    expect(r.error!.issues.map((i) => i.message)).toContain('Choose who paid: farm money or a partner');
+  });
+
+  it('asks for a note when the category is Other', () => {
+    const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'OTHER', notes: null });
+    expect(r.error!.issues.map((i) => i.message)).toContain('Add a note when the category is Other');
   });
 });

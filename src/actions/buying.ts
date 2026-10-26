@@ -20,6 +20,7 @@ import * as service from '@/lib/buying-service';
 function revalidateBuying() {
   revalidatePath('/ledger');
   revalidatePath('/ledger/buying');
+  revalidatePath('/ledger/buying/owed');
   revalidatePath('/ledger/partners');
 }
 

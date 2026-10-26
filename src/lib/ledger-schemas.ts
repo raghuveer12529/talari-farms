@@ -69,17 +69,17 @@ export const ledgerEntrySchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['paidById'],
-        message: 'Only own-pocket spending can be recorded on another partner\'s behalf',
+        message: 'Only money paid by a partner can be recorded on another partner\'s behalf',
       });
     }
     if (d.type === 'EXPENDITURE' && !d.source) {
-      ctx.addIssue({ code: 'custom', path: ['source'], message: 'Fund source is required on an expenditure' });
+      ctx.addIssue({ code: 'custom', path: ['source'], message: 'Choose who paid: farm money or a partner' });
     }
     if (d.type === 'EXPENDITURE' && !(EXPENSE_CATEGORIES as readonly string[]).includes(d.category)) {
       ctx.addIssue({ code: 'custom', path: ['category'], message: 'Pick a category from the list.' });
     }
     if (d.category === 'OTHER' && !d.notes) {
-      ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Notes are required when category is OTHER' });
+      ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Add a note when the category is Other' });
     }
   })
   .transform((d) => ({ ...d, source: d.source ?? null }));

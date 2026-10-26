@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
+import { assertLedgerWriter } from '@/lib/ledger-auth';
 import LedgerSidebar from '@/components/ledger/LedgerSidebar';
 
 export const metadata = { title: 'Ledger | Talari Farms', robots: { index: false } };
@@ -8,6 +9,8 @@ export default async function LedgerLayout({ children }: { children: React.React
   const session = await auth();
 
   if (!session?.user) redirect('/ledger/login');
+
+  if (!assertLedgerWriter(session.user.role)) redirect('/app');
 
   const role = (session.user as { role: 'ADMIN' | 'PARTNER' }).role;
   const userName = session.user.name ?? 'Partner';
