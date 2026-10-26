@@ -112,28 +112,30 @@ export default function LedgerSidebar({ role, userName }: Props) {
 
       {/* Mobile header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-background/85 backdrop-blur-md border-b border-border/40">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl overflow-hidden bg-primary/10 relative">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl overflow-hidden bg-primary/10 relative shrink-0">
             <Image src="/logo-lovable.png" alt="" fill className="object-cover" sizes="32px" />
           </div>
-          <span className="text-sm font-bold text-foreground">Talari Farms Ledger</span>
+          <span className="text-sm font-bold text-foreground truncate whitespace-nowrap">Talari Farms</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {role === 'ADMIN' && (
             <Link
               href="/ledger/settings"
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Settings"
+              title="Settings"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
-              <Settings size={14} />
-              Settings
+              <Settings size={18} />
             </Link>
           )}
           <button
             onClick={() => signOut({ callbackUrl: '/ledger/login' })}
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors"
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-red-500 hover:bg-muted transition-colors"
           >
-            <LogOut size={14} />
-            Sign out
+            <LogOut size={18} />
           </button>
         </div>
       </header>

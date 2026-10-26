@@ -63,7 +63,7 @@ function Block({
       className="glass-card block rounded-2xl p-4 sm:p-6 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-primary/30 outline-none"
     >
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{eyebrow}</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">{eyebrow}</h2>
         <ChevronRight size={16} className="text-muted-foreground shrink-0" aria-hidden />
       </div>
       {children}
