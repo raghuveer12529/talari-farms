@@ -10,17 +10,20 @@ import { prisma } from '@/lib/prisma';
 import * as sales from '@/lib/sales-service';
 import * as buying from '@/lib/buying-service';
 import type { Actor } from '@/lib/sales-service';
+import { exceedsPool, farmFundsAvailable, getFarmFundsTotals } from '@/lib/ledger-pools';
 
 const PREFIX = 'TEST – ';
 const YES = process.argv.includes('--yes');
 
 type Res = { ok: boolean; error?: string; id?: string };
 
+class Stopped extends Error {}
+
 function must(label: string, r: Res): string {
   if (!r.ok || !r.id) {
     console.error(`FAILED: ${label}: ${r.error ?? 'no id returned'}`);
     console.error('Stopped. Nothing further was done. Run farm-test:clear to remove what was created.');
-    process.exit(1);
+    throw new Stopped();
   }
   console.log(`  ok  ${label}`);
   return r.id;
@@ -92,6 +95,15 @@ async function seed() {
     console.error('Test data already present — run farm-test:clear first.');
     process.exit(1);
   }
+  const { totalIncome, spent } = await getFarmFundsTotals(prisma);
+  const availableNow = farmFundsAvailable(totalIncome, spent);
+  const availableAfterIncome = farmFundsAvailable(totalIncome + income, spent);
+  console.log(`Farm money check: Rs ${availableNow} now + Rs ${income} test income = Rs ${availableAfterIncome}; farm-money payments need Rs ${farmSpend}.`);
+  if (exceedsPool(farmSpend, availableAfterIncome)) {
+    console.error(`Refusing: not enough farm money for the test payments (short by Rs ${farmSpend - availableAfterIncome}). Nothing written.`);
+    process.exit(1);
+  }
+  console.log('Farm money check: OK.');
   if (!YES) {
     console.log('Dry run: nothing written. Add --yes to run it.');
     return;
@@ -187,6 +199,29 @@ async function clear() {
   console.log(
     `Will delete ${made.length} payments made, ${recv.length} payments received, ${purchases.length} purchases, ${deliveries.length} deliveries, ${farmers.length} farmers, ${customers.length} clients (names starting "${PREFIX}").`,
   );
+
+  // Preflight: would removing the test income overdraw farm money once the test spending is gone too?
+  if (recv.length > 0) {
+    const madeEntries = await prisma.ledgerEntry.findMany({
+      where: { purchasePayment: { is: { id: { in: made.map((m) => m.id) } } }, source: 'FARM_INCOME' },
+      select: { amount: true },
+    });
+    const { totalIncome, spent } = await getFarmFundsTotals(prisma);
+    const afterIncome = totalIncome - recv.reduce((a, p) => a + Number(p.amount), 0);
+    const afterSpent = spent - madeEntries.reduce((a, e) => a + Number(e.amount), 0);
+    console.log(`Farm money check after clear: income Rs ${afterIncome}, spent Rs ${afterSpent}.`);
+    if (exceedsPool(afterSpent, afterIncome)) {
+      const blockers = await prisma.ledgerEntry.findMany({
+        where: { type: 'EXPENDITURE', source: 'FARM_INCOME', OR: [{ purchasePayment: { is: null } }, { purchasePayment: { is: { id: { notIn: made.map((m) => m.id) } } } }] },
+        orderBy: { date: 'asc' },
+      });
+      console.error('Refusing: clearing would leave farm money overdrawn. These farm-money expenses block it:');
+      for (const e of blockers) console.error(`  ${e.date.toISOString().slice(0, 10)}  Rs ${e.amount}  ${e.category}  ${e.notes ?? ''}`);
+      console.error('Nothing deleted.');
+      process.exit(1);
+    }
+    console.log('Farm money check after clear: OK.');
+  }
   if (!YES) {
     console.log('Dry run: nothing deleted. Add --yes to run it.');
     return;
@@ -252,5 +287,5 @@ async function main() {
 }
 
 main()
-  .catch((e) => { console.error(e); process.exitCode = 1; })
+  .catch((e) => { if (!(e instanceof Stopped)) console.error(e); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());
