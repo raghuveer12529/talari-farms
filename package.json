@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed:samples": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed-samples.ts",
+    "farm-test:seed": "tsx scripts/farm-test-data.ts seed",
+    "farm-test:clear": "tsx scripts/farm-test-data.ts clear",
     "seed:ledger": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed-ledger.ts"
   },
   "prisma": {

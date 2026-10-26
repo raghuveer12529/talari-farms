@@ -1,3 +1,4 @@
+import { requireDevDatabase } from './dev-guard';
 import { prisma } from '@/lib/prisma';
 import * as svc from '@/lib/buying-service';
 
@@ -11,6 +12,7 @@ function ok(cond: boolean, label: string, extra?: unknown) {
 }
 
 async function main() {
+  requireDevDatabase();
   const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' } });
   if (!admin) throw new Error('no admin');
   const actor = { id: admin.id, role: admin.role as string };
