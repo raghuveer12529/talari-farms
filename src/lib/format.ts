@@ -51,3 +51,10 @@ export function toDateInput(date: Date | string | null | undefined): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toISOString().slice(0, 10);
 }
+
+/** Today's date on this device as YYYY-MM-DD (local, unlike toISOString which is UTC). */
+export function todayLocal(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

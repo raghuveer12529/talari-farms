@@ -6,10 +6,16 @@ const STYLES: Record<PayState, string> = {
   PAID: 'bg-green-100 text-green-700',
 };
 
-export default function StatusChip({ state }: { state: PayState }) {
+export default function StatusChip({
+  state,
+  labels = DELIVERY_STATUS_LABELS,
+}: {
+  state: PayState;
+  labels?: Record<PayState, string>;
+}) {
   return (
     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${STYLES[state]}`}>
-      {DELIVERY_STATUS_LABELS[state]}
+      {labels[state]}
     </span>
   );
 }

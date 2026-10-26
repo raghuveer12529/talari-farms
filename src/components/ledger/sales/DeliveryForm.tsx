@@ -7,6 +7,7 @@ import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sh
 import { SALE_PRODUCTS } from '@/lib/ledger-schemas';
 import { categoryLabel } from '@/lib/ledger-labels';
 import { formatRupees, lineAmount } from '@/lib/trade';
+import { todayLocal } from '@/lib/format';
 
 export interface DeliveryFormClient {
   id: string;
@@ -71,7 +72,7 @@ export default function DeliveryForm({
   function reset() {
     setCustomerId(delivery?.customerId ?? '');
     setProduct(delivery?.product ?? 'FRUIT_SALES');
-    setDate(delivery?.date ?? new Date().toISOString().split('T')[0]);
+    setDate(delivery?.date ?? todayLocal());
     setQty(delivery ? String(delivery.acceptedQty) : '');
     setAmountOverride(null);
     setError('');

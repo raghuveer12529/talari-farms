@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { Plus } from 'lucide-react';
 import { recordPaymentReceived } from '@/actions/sales';
+import { todayLocal } from '@/lib/format';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
 
 const MODES = [
@@ -74,7 +75,7 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
                 name="date"
                 type="date"
                 required
-                defaultValue={new Date().toISOString().split('T')[0]}
+                defaultValue={todayLocal()}
                 className={INPUT}
               />
             </div>
