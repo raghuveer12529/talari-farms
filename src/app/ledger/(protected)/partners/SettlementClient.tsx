@@ -45,11 +45,11 @@ interface Props {
 }
 
 const PERIODS: { label: string; short: string; value: Period }[] = [
-  { label: '1 Month', short: '1M', value: '1M' },
-  { label: '3 Months', short: '3M', value: '3M' },
-  { label: '6 Months', short: '6M', value: '6M' },
-  { label: '1 Year', short: '1Y', value: '1Y' },
-  { label: 'All Time', short: 'All', value: 'ALL' },
+  { label: '1 month', short: '1M', value: '1M' },
+  { label: '3 months', short: '3M', value: '3M' },
+  { label: '6 months', short: '6M', value: '6M' },
+  { label: '1 year', short: '1Y', value: '1Y' },
+  { label: 'All time', short: 'All', value: 'ALL' },
 ];
 
 export default function SettlementClient({ entries, partners }: Props) {
@@ -144,7 +144,7 @@ export default function SettlementClient({ entries, partners }: Props) {
       <div className="space-y-4">
         <h2 className="font-bold text-foreground flex items-center gap-2">
           <Scale size={16} className="text-primary" />
-          Partner Net Positions
+          Partner net positions
         </h2>
 
         {stats.partnerStats.map((p) => {
@@ -172,9 +172,9 @@ export default function SettlementClient({ entries, partners }: Props) {
               {/* Breakdown */}
               <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
                 <div className="bg-blue-50 rounded-xl p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Contributed</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Paid by {p.name}</p>
                   <Money value={p.ownPocket} className="font-bold text-blue-700" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">paid by partner</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">paid for the farm</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-3">
                   <p className="text-[11px] font-semibold text-muted-foreground mb-1">Equal share</p>
@@ -191,7 +191,7 @@ export default function SettlementClient({ entries, partners }: Props) {
               {/* Net position explanation */}
               <div className="mt-4 pt-4 border-t border-border/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">{fmt(p.ownPocket)}</span>
-                <span>contributed</span>
+                <span>paid</span>
                 <ArrowRight size={12} />
                 <span className="font-semibold text-foreground">{fmt(p.equalShare)}</span>
                 <span>equal share</span>

@@ -2,12 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { createLedgerEntry } from '@/actions/ledger';
-import { X, Plus } from 'lucide-react';
-import { EXPENSE_CATEGORIES, SALE_PRODUCTS } from '@/lib/ledger-schemas';
+import { Plus } from 'lucide-react';
+import { EXPENSE_CATEGORIES } from '@/lib/ledger-schemas';
 import { categoryLabel } from '@/lib/ledger-labels';
-import { INPUT, Reveal } from '@/components/ledger/Sheet';
-
-const INCOME_CATEGORIES: readonly string[] = [...SALE_PRODUCTS, 'OTHER'];
+import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
+import { todayLocal } from '@/lib/format';
 
 export interface LedgerPartner {
   id: string;
@@ -22,19 +21,10 @@ export default function EntryForm({
   currentUserId?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<'INCOME' | 'EXPENDITURE'>('EXPENDITURE');
   const [category, setCategory] = useState('');
   const [source, setSource] = useState('');
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
-
-  const categories = type === 'INCOME' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-
-  function handleTypeChange(newType: 'INCOME' | 'EXPENDITURE') {
-    setType(newType);
-    setCategory('');
-    setSource('');
-  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,58 +40,20 @@ export default function EntryForm({
       setOpen(false);
       setCategory('');
       setSource('');
-      setType('EXPENDITURE');
       (e.target as HTMLFormElement).reset();
     });
   }
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 bg-gradient-hero text-white rounded-full px-4 py-2 sm:px-5 sm:py-2.5 text-sm font-semibold shadow-soft hover:shadow-glow transition-all"
-      >
-        <Plus size={16} /> Add<span className="hidden sm:inline"> Entry</span>
+      <button onClick={() => setOpen(true)} className={ADD_BUTTON}>
+        <Plus size={16} /> Expense
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-foreground/20 backdrop-blur-sm">
-          <div className="glass-card w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] p-6 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-elegant animate-sheet-up">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-display text-xl font-bold text-foreground">New Entry</h2>
-              <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-
+        <Sheet title="New expense" onClose={() => setOpen(false)}>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Type toggle */}
-              <div className="relative flex rounded-2xl border border-border/40 p-1 gap-1 bg-muted">
-                {/* Sliding highlight behind the selected option */}
-                <span
-                  aria-hidden
-                  className={`absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-xl shadow-soft overflow-hidden transition-transform duration-300 ease-out motion-reduce:transition-none ${
-                    type === 'EXPENDITURE' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
-                  }`}
-                >
-                  <span className={`absolute inset-0 bg-green-600 transition-opacity duration-300 ${type === 'INCOME' ? 'opacity-100' : 'opacity-0'}`} />
-                  <span className={`absolute inset-0 bg-gradient-hero transition-opacity duration-300 ${type === 'EXPENDITURE' ? 'opacity-100' : 'opacity-0'}`} />
-                </span>
-                {(['INCOME', 'EXPENDITURE'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={type === t}
-                    onClick={() => handleTypeChange(t)}
-                    className={`relative flex-1 py-2 rounded-xl text-sm font-semibold transition-colors duration-300 ${
-                      type === t ? 'text-white' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {t === 'INCOME' ? 'Income' : 'Expenditure'}
-                  </button>
-                ))}
-              </div>
-              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="type" value="EXPENDITURE" />
 
               {/* Amount */}
               <div className="space-y-1.5">
@@ -120,21 +72,20 @@ export default function EntryForm({
                   className={INPUT}
                 >
                   <option value="" disabled>Select category…</option>
-                  {categories.map((c) => (
+                  {EXPENSE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{categoryLabel(c)}</option>
                   ))}
                 </select>
               </div>
 
-              {/* Source — only for expenditure */}
-              <Reveal show={type === 'EXPENDITURE'}>
+              {/* Source */}
+              <Reveal show>
                 <div className="space-y-1.5">
                   <label className="text-sm font-bold text-foreground">Paid from *</label>
                   <select
                     name="source"
                     required
-                    disabled={type !== 'EXPENDITURE'}
-                    value={source}
+                                        value={source}
                     onChange={(e) => setSource(e.target.value)}
                     className={INPUT}
                   >
@@ -148,13 +99,13 @@ export default function EntryForm({
               {/* Paid by — only for own-pocket spending, where attribution
                   decides whose capital this counts as. */}
               {partners.length > 0 && (
-                <Reveal show={type === 'EXPENDITURE' && source === 'OWN_POCKET'}>
+                <Reveal show={source === 'OWN_POCKET'}>
                   <div className="space-y-1.5">
                     <label className="text-sm font-bold text-foreground">Paid by *</label>
                     <select
                       name="paidById"
                       defaultValue={currentUserId ?? ''}
-                      disabled={!(type === 'EXPENDITURE' && source === 'OWN_POCKET')}
+                      disabled={source !== 'OWN_POCKET'}
                       className={INPUT}
                     >
                       {partners.map((p) => (
@@ -177,7 +128,7 @@ export default function EntryForm({
                   name="date"
                   type="date"
                   required
-                  defaultValue={new Date().toISOString().split('T')[0]}
+                  defaultValue={todayLocal()}
                   className={INPUT}
                 />
               </div>
@@ -201,13 +152,12 @@ export default function EntryForm({
               <button
                 type="submit"
                 disabled={pending}
-                className="w-full bg-gradient-hero text-white py-3 rounded-[0.875rem] font-bold text-sm mt-2 hover:opacity-90 disabled:opacity-60 transition-all"
+                className={PRIMARY_BUTTON}
               >
-                {pending ? 'Saving…' : 'Save Entry'}
+                {pending ? 'Saving…' : 'Save expense'}
               </button>
             </form>
-          </div>
-        </div>
+        </Sheet>
       )}
     </>
   );

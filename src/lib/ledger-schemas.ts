@@ -62,6 +62,9 @@ export const ledgerEntrySchema = z
       .transform((v) => v?.trim() || null),
   })
   .superRefine((d, ctx) => {
+    if (d.type === 'INCOME') {
+      ctx.addIssue({ code: 'custom', path: ['type'], message: 'Income comes from client payments in Sales.' });
+    }
     if (d.paidById && d.source !== 'OWN_POCKET') {
       ctx.addIssue({
         code: 'custom',
@@ -79,8 +82,7 @@ export const ledgerEntrySchema = z
       ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Notes are required when category is OTHER' });
     }
   })
-  // Income is never funded from a pocket or a loan — keep the column clean.
-  .transform((d) => ({ ...d, source: d.type === 'INCOME' ? null : d.source ?? null }));
+  .transform((d) => ({ ...d, source: d.source ?? null }));
 
 export type LedgerEntryInput = z.infer<typeof ledgerEntrySchema>;
 

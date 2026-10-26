@@ -72,9 +72,10 @@ describe('ledgerEntrySchema', () => {
     expect(r.success).toBe(false);
   });
 
-  it('forces source to null on income', () => {
-    const parsed = ledgerEntrySchema.parse({ ...validEntry, type: 'INCOME', source: 'OWN_POCKET' });
-    expect(parsed.source).toBeNull();
+  it('rejects manual income — it comes from client payments in Sales', () => {
+    const r = ledgerEntrySchema.safeParse({ type: 'INCOME', amount: 100, category: 'FRUIT_SALES', date: '2026-10-01' });
+    expect(r.success).toBe(false);
+    expect(r.error!.issues.map((i) => i.message)).toContain('Income comes from client payments in Sales.');
   });
 
   it('requires notes when the category is OTHER', () => {
@@ -109,12 +110,6 @@ describe('ledgerEntrySchema — recording on another partner\'s behalf', () => {
 
   it('rejects paidById when the money came from farm income', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, source: 'FARM_INCOME', paidById: 'partner-suresh' });
-    expect(r.success).toBe(false);
-    expect(r.error!.issues[0].message).toMatch(/own[- ]pocket/i);
-  });
-
-  it('rejects paidById on an income entry', () => {
-    const r = ledgerEntrySchema.safeParse({ ...validEntry, type: 'INCOME', source: null, paidById: 'partner-suresh' });
     expect(r.success).toBe(false);
     expect(r.error!.issues[0].message).toMatch(/own[- ]pocket/i);
   });

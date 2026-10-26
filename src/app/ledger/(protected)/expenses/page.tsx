@@ -18,6 +18,8 @@ export default async function ExpensesPage() {
 
   const [rows, partners] = await Promise.all([
     prisma.ledgerEntry.findMany({
+      // Farmer payments are shown under Buying, not here.
+      where: { type: 'EXPENDITURE', purchasePayment: null },
       include: { partner: true, recordedBy: { select: { id: true, name: true } } },
       orderBy: { date: 'desc' },
     }),
@@ -29,8 +31,10 @@ export default async function ExpensesPage() {
   ]);
   const entries = rows.map(toPlainAmount);
 
-  const totalIncome = entries.filter((e) => e.type === 'INCOME').reduce((s, e) => s + e.amount, 0);
-  const totalExpenditure = entries.filter((e) => e.type === 'EXPENDITURE').reduce((s, e) => s + e.amount, 0);
+  const sum = (xs: typeof entries) => xs.reduce((t, e) => t + e.amount, 0);
+  const totalSpent = sum(entries);
+  const paidByPartners = sum(entries.filter((e) => e.source === 'OWN_POCKET'));
+  const fromFarmMoney = sum(entries.filter((e) => e.source === 'FARM_INCOME'));
 
   const canDelete = (e: (typeof entries)[number]) => canDeleteEntry({ id: session!.user.id, role }, e);
   const deleteAction = (id: string) => async () => {
@@ -46,16 +50,16 @@ export default async function ExpensesPage() {
       />
 
       <SummaryCard
-        main={{ label: 'Net', value: totalIncome - totalExpenditure, tone: 'auto' }}
+        main={{ label: 'Spent', value: totalSpent, tone: 'negative' }}
         others={[
-          { label: 'Income', value: totalIncome, tone: 'positive' },
-          { label: 'Expenditure', value: totalExpenditure, tone: 'negative' },
+          { label: 'Paid by partners', value: paidByPartners, tone: 'neutral' },
+          { label: 'From farm money', value: fromFarmMoney, tone: 'neutral' },
         ]}
       />
 
       {entries.length === 0 ? (
         <div className="glass-card rounded-2xl p-12 text-center">
-          <p className="text-muted-foreground text-sm">No entries yet. Tap &quot;Add&quot; to record your first one.</p>
+          <p className="text-muted-foreground text-sm">No expenses yet. Tap &quot;+ Expense&quot; to record your first one.</p>
         </div>
       ) : (
         <>
@@ -63,18 +67,11 @@ export default async function ExpensesPage() {
           <ul className="md:hidden glass-card rounded-2xl divide-y divide-border/30">
             {entries.map((e) => (
               <li key={e.id} className="flex gap-3 px-4 py-3.5">
-                <span
-                  aria-hidden
-                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${e.type === 'INCOME' ? 'bg-green-500' : 'bg-red-400'}`}
-                />
+                <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-400" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="font-semibold text-foreground truncate">{categoryLabel(e.category)}</p>
-                    <Money
-                      value={e.type === 'INCOME' ? e.amount : -e.amount}
-                      sign
-                      className={`font-bold ${e.type === 'INCOME' ? 'text-green-600' : 'text-red-500'}`}
-                    />
+                    <Money value={-e.amount} sign className="font-bold text-red-500" />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {formatDate(e.date)} · {e.partner.name}
@@ -106,7 +103,6 @@ export default async function ExpensesPage() {
                 <thead>
                   <tr className="border-b border-border/40 bg-muted/40 text-xs font-semibold text-muted-foreground">
                     <th className="text-left px-5 py-3">Date</th>
-                    <th className="text-left px-5 py-3">Type</th>
                     <th className="text-left px-5 py-3">Category</th>
                     <th className="text-left px-5 py-3">Partner</th>
                     <th className="text-left px-5 py-3">Source</th>
@@ -118,13 +114,6 @@ export default async function ExpensesPage() {
                   {entries.map((e) => (
                     <tr key={e.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-3.5 text-muted-foreground font-medium whitespace-nowrap">{formatDate(e.date)}</td>
-                      <td className="px-5 py-3.5">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          e.type === 'INCOME' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-                        }`}>
-                          {e.type === 'INCOME' ? 'Income' : 'Expense'}
-                        </span>
-                      </td>
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-foreground">{categoryLabel(e.category)}</p>
                         {e.notes && <p className="text-[11px] text-muted-foreground mt-0.5 truncate max-w-[200px]">{e.notes}</p>}
@@ -147,11 +136,7 @@ export default async function ExpensesPage() {
                         )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <Money
-                          value={e.type === 'INCOME' ? e.amount : -e.amount}
-                          sign
-                          className={`font-bold ${e.type === 'INCOME' ? 'text-green-600' : 'text-red-500'}`}
-                        />
+                        <Money value={-e.amount} sign className="font-bold text-red-500" />
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         {canDelete(e) && <DeleteButton label="entry" action={deleteAction(e.id)} />}
