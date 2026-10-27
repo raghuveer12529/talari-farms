@@ -8,6 +8,8 @@ import { categoryLabel } from '@/lib/ledger-labels';
 import { formatDate } from '@/lib/format';
 import { deleteDelivery, deletePaymentReceived } from '@/actions/sales';
 import PageHeader from '@/components/ledger/PageHeader';
+import ChangeHistory from '@/components/ledger/ChangeHistory';
+import { getItemHistory } from '@/lib/change-history';
 import Money from '@/components/ledger/Money';
 import DeleteButton from '@/components/ledger/DeleteButton';
 import StatusChip from '@/components/ledger/sales/StatusChip';
@@ -45,6 +47,7 @@ export default async function DeliveryDetailPage({ params }: { params: Promise<{
     }),
   ]);
   if (!row) notFound();
+  const history = await getItemHistory(row.id);
 
   const amount = toNum(row.amount);
   const payments = row.payments.map((p) => ({ ...p, amount: toNum(p.amount) }));
@@ -185,6 +188,8 @@ export default async function DeliveryDetailPage({ params }: { params: Promise<{
           </ul>
         )}
       </section>
+
+      <ChangeHistory rows={history} recorded={{ by: row.recordedBy.name, at: row.createdAt }} />
     </div>
   );
 }
