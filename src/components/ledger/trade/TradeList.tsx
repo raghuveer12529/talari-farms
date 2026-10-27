@@ -148,7 +148,7 @@ export default function TradeList({
       {items.length === 0 ? (
         empty
       ) : view === 'cards' ? (
-        <CardGrid>
+        <CardGrid loose={openId !== null}>
           {items.map((item) => (
             <ItemCard
               key={item.id}

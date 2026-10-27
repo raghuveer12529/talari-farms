@@ -85,7 +85,11 @@ export default function ItemCard({
   );
 }
 
-/** Responsive grid every card list sits in. */
-export function CardGrid({ children }: { children: React.ReactNode }) {
-  return <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+/**
+ * Responsive grid every card list sits in. Cards in a row share a height; pass
+ * `loose` while one card is temporarily taller (e.g. a Mark paid box is open) so
+ * its neighbours don't stretch to match it.
+ */
+export function CardGrid({ children, loose = false }: { children: React.ReactNode; loose?: boolean }) {
+  return <ul className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${loose ? 'items-start' : ''}`}>{children}</ul>;
 }
