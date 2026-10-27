@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Props {
   /** May return a refusal (e.g. deleting income already spent against). */
@@ -19,6 +20,7 @@ export default function DeleteButton({ action, label = 'Delete' }: Props) {
     startTransition(async () => {
       const result = await action();
       if (result && result.ok === false) setError(result.error ?? 'Could not delete.');
+      else toast.success(`${label.charAt(0).toUpperCase()}${label.slice(1)} deleted`);
     });
   }
 

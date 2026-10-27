@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { createClient, setClientRate } from '@/actions/sales';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
@@ -41,6 +42,7 @@ export default function ClientRateForm({ client }: { client?: ClientFormClient }
           setError(result.error);
           return;
         }
+        toast.success(client ? 'Price updated' : 'Client added');
         setOpen(false);
       } finally {
         busy.current = false;

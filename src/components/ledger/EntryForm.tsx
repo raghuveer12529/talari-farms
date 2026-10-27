@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { createLedgerEntry, updateLedgerEntry } from '@/actions/ledger';
 import { Pencil, Plus } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '@/lib/ledger-schemas';
@@ -50,6 +51,7 @@ export default function EntryForm({
         setError(result.error);
         return;
       }
+      toast.success(entry ? 'Expense updated' : 'Expense saved');
       setOpen(false);
       if (entry) return;
       setCategory('');

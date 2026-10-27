@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { createPurchase, updatePurchase } from '@/actions/buying';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
@@ -99,6 +100,7 @@ export default function PurchaseForm({
           setError(result.error);
           return;
         }
+        toast.success(purchase ? 'Purchase updated' : 'Purchase saved');
         setOpen(false);
       } finally {
         busy.current = false;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { createFarmer, updateFarmer } from '@/actions/buying';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
@@ -41,6 +42,7 @@ export default function FarmerForm({ farmer }: { farmer?: FarmerFormFarmer }) {
           setError(result.error);
           return;
         }
+        toast.success(farmer ? 'Farmer updated' : 'Farmer added');
         setOpen(false);
       } finally {
         busy.current = false;

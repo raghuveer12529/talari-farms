@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { recordPaymentReceived, updatePaymentReceived } from '@/actions/sales';
 import { paymentEditMax, type PaymentModeKey } from '@/lib/trade';
@@ -61,6 +62,7 @@ export default function PaymentReceivedForm({
           setError(result.error);
           return;
         }
+        toast.success(payment ? 'Payment updated' : 'Payment recorded');
         setOpen(false);
       } finally {
         busy.current = false;

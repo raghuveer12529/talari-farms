@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { recordPaymentMade, updatePaymentMade } from '@/actions/buying';
 import type { EditablePayment } from '@/components/ledger/sales/PaymentReceivedForm';
@@ -70,6 +71,7 @@ export default function PaymentMadeForm({
           setError(result.error);
           return;
         }
+        toast.success(payment ? 'Payment updated' : 'Payment recorded');
         setOpen(false);
       } finally {
         busy.current = false;

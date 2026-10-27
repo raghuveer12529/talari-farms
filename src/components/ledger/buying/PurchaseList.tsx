@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { recordPaymentMade } from '@/actions/buying';
-import { PURCHASE_STATUS_LABELS } from '@/lib/trade';
+import { PURCHASE_STATUS_LABELS, formatRupees } from '@/lib/trade';
 import MarkPaidBox, { CONFIRM_FIELD } from '@/components/ledger/trade/MarkPaidBox';
 import TradeList, { type TradeItem } from '@/components/ledger/trade/TradeList';
 
@@ -35,7 +36,10 @@ function PurchaseConfirm({
           paidFrom,
           paidById: paidFrom === 'PARTNER' ? paidById : null,
         });
-        if (result.ok) close();
+        if (result.ok) {
+          close();
+          toast.success(`Marked paid · ${item.name}`, { description: `${formatRupees(item.left)} recorded. It now shows under Paid.` });
+        }
         return result;
       }}
     >

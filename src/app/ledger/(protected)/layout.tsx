@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { assertLedgerWriter } from '@/lib/ledger-auth';
 import LedgerSidebar from '@/components/ledger/LedgerSidebar';
+import { Toaster } from '@/components/ui/sonner';
 
 export const metadata = { title: 'Ledger | Talari Farms', robots: { index: false } };
 
@@ -23,6 +24,7 @@ export default async function LedgerLayout({ children }: { children: React.React
           {children}
         </div>
       </main>
+      <Toaster />
     </div>
   );
 }

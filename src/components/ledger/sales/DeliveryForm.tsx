@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { createDelivery, updateDelivery } from '@/actions/sales';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
@@ -111,6 +112,7 @@ export default function DeliveryForm({
           setError(result.error);
           return;
         }
+        toast.success(delivery ? 'Delivery updated' : 'Delivery saved');
         setOpen(false);
       } finally {
         busy.current = false;

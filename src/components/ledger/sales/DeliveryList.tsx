@@ -1,9 +1,10 @@
 'use client';
 
 import { recordPaymentReceived } from '@/actions/sales';
-import { DELIVERY_STATUS_LABELS } from '@/lib/trade';
+import { DELIVERY_STATUS_LABELS, formatRupees } from '@/lib/trade';
 import MarkPaidBox from '@/components/ledger/trade/MarkPaidBox';
 import TradeList, { type TradeItem } from '@/components/ledger/trade/TradeList';
+import { toast } from 'sonner';
 
 export default function DeliveryList({
   items,
@@ -36,7 +37,10 @@ export default function DeliveryList({
               reference: '',
               notes: '',
             });
-            if (result.ok) close();
+            if (result.ok) {
+          close();
+          toast.success(`Marked paid · ${item.name}`, { description: `${formatRupees(item.left)} recorded. It now shows under Paid.` });
+        }
             return result;
           }}
         />
