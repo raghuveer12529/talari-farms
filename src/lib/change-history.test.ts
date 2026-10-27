@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toChangeRow } from '@/lib/change-history';
+import { changeTime, toChangeRow } from '@/lib/change-history';
 
 const base = {
   id: 'log-1',
@@ -59,5 +59,11 @@ describe('toChangeRow', () => {
     });
     expect(row.verb).toBe('changed');
     expect(row.lines).toEqual([]);
+  });
+});
+
+describe('changeTime', () => {
+  it('shows history times in India time whatever the server clock is', () => {
+    expect(changeTime(new Date('2026-10-28T10:42:00Z'))).toBe('28 Oct 2026, 4:12 pm');
   });
 });

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { recordPaymentReceived, updatePaymentReceived } from '@/actions/sales';
-import type { PaymentModeKey } from '@/lib/trade';
+import { paymentEditMax, type PaymentModeKey } from '@/lib/trade';
 import { todayLocal } from '@/lib/format';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
 
@@ -33,7 +33,7 @@ export default function PaymentReceivedForm({
   /** When set, the form edits this payment instead of recording a new one. */
   payment?: EditablePayment;
 }) {
-  const max = payment ? balance + payment.amount : balance;
+  const max = payment ? paymentEditMax(balance, payment.amount) : balance;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();

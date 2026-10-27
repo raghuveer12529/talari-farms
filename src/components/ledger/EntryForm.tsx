@@ -105,6 +105,10 @@ export default function EntryForm({
                   className={INPUT}
                 >
                   <option value="" disabled>Select category…</option>
+                  {/* An older category from the sheet import stays selectable for its own entry. */}
+                  {entry && !(EXPENSE_CATEGORIES as readonly string[]).includes(entry.category) && (
+                    <option value={entry.category}>{categoryLabel(entry.category)}</option>
+                  )}
                   {EXPENSE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{categoryLabel(c)}</option>
                   ))}

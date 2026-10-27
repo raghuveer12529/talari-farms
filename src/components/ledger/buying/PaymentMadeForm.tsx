@@ -6,6 +6,7 @@ import { recordPaymentMade, updatePaymentMade } from '@/actions/buying';
 import type { EditablePayment } from '@/components/ledger/sales/PaymentReceivedForm';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
 import { todayLocal } from '@/lib/format';
+import { paymentEditMax } from '@/lib/trade';
 
 const MODES = [
   ['UPI', 'UPI'],
@@ -28,7 +29,7 @@ export default function PaymentMadeForm({
   /** When set, the form edits this payment; who paid and from where can't change. */
   payment?: EditablePayment;
 }) {
-  const max = payment ? balance + payment.amount : balance;
+  const max = payment ? paymentEditMax(balance, payment.amount) : balance;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [paidFrom, setPaidFrom] = useState<'FARM_MONEY' | 'PARTNER'>('FARM_MONEY');

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { logAudit } from '@/lib/audit';
-import { ledgerEntrySchema } from '@/lib/ledger-schemas';
+import { ledgerEntryEditSchema, ledgerEntrySchema } from '@/lib/ledger-schemas';
 import { assertLedgerWriter, canModifyEntry, type LedgerResult, firstError } from '@/lib/ledger-auth';
 import {
   getFarmFundsTotals,
@@ -171,8 +171,7 @@ export async function updateLedgerEntry(id: string, formData: FormData): Promise
     return { ok: false, error: 'You do not have permission to change ledger entries.' };
   }
   const actor = { id: session.user.id, role: session.user.role as string };
-
-  const parsed = ledgerEntrySchema.safeParse({
+  const raw = {
     type: formData.get('type'),
     amount: formData.get('amount'),
     category: formData.get('category'),
@@ -180,11 +179,12 @@ export async function updateLedgerEntry(id: string, formData: FormData): Promise
     source: formData.get('source') || null,
     notes: formData.get('notes'),
     paidById: formData.get('paidById'),
-  });
-  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const d = parsed.data;
+  };
 
   const outcome = await prisma.$transaction(async (tx) => {
+    // Lock farm money before reading the entry, so its old amount and the pool
+    // totals are read together and a concurrent edit can't make either stale.
+    await lockFarmFunds(tx);
     const entry = await tx.ledgerEntry.findUnique({
       where: { id },
       include: {
@@ -198,11 +198,13 @@ export async function updateLedgerEntry(id: string, formData: FormData): Promise
       return { ok: false as const, error: 'This came from a payment — change it from the delivery or purchase instead.' };
     }
     if (!canModifyEntry(actor, entry)) return { ok: false as const, error: 'You can only change entries you recorded.' };
+    const parsed = ledgerEntryEditSchema(entry.category).safeParse(raw);
+    if (!parsed.success) return { ok: false as const, error: firstError(parsed.error) };
+    const d = parsed.data;
     if (entry.type !== d.type) return { ok: false as const, error: "An entry's type can't be changed." };
 
     const oldFromFarm = entry.source === 'FARM_INCOME';
     const newFromFarm = d.source === 'FARM_INCOME';
-    if (oldFromFarm || newFromFarm) await lockFarmFunds(tx);
 
     // Same attribution rule as create: on someone's behalf only for a real ledger partner.
     let partnerId = entry.partnerId;

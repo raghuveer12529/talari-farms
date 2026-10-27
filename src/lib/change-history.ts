@@ -29,6 +29,22 @@ function verbOf(action: string): ChangeRow['verb'] {
   return 'changed';
 }
 
+const TIME_PARTS = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
+/** "28 Oct 2026, 4:12 pm" in India time, whatever timezone the server runs in. */
+export function changeTime(d: Date): string {
+  const p = Object.fromEntries(TIME_PARTS.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
+}
+
 /** One history record as people read it. Old records without details get no lines. */
 export function toChangeRow(log: LogRow): ChangeRow {
   const meta = (log.metadata ?? {}) as { changes?: FieldChange[]; snapshot?: SnapshotLine[] };

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { formatDate, formatDateTime } from '@/lib/format';
-import type { ChangeRow } from '@/lib/change-history';
+import { formatDate } from '@/lib/format';
+import { changeTime, type ChangeRow } from '@/lib/change-history';
 
 const VERB_STYLE: Record<ChangeRow['verb'], string> = {
   edited: 'text-sky-700',
@@ -23,7 +23,7 @@ export function ChangeHistoryRow({ row, href }: { row: ChangeRow; href?: string 
         <span className="font-semibold text-foreground">{row.who}</span>{' '}
         <span className={`font-semibold ${VERB_STYLE[row.verb]}`}>{row.verb}</span> {what}
       </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{formatDateTime(row.at)}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{changeTime(row.at)}</p>
       {row.lines.length > 0 && (
         <ul className="mt-1.5 space-y-0.5 text-xs text-foreground">
           {row.lines.map((l) => (

@@ -15,6 +15,7 @@ import {
   latestPayment,
   PAYMENT_MODE_LABELS,
   paymentEditExceeds,
+  paymentEditMax,
 } from '@/lib/trade';
 import { farmFundsAvailable, exceedsPool } from '@/lib/ledger-pools';
 
@@ -145,5 +146,12 @@ describe('paymentEditExceeds', () => {
   });
   it('always allows lowering a payment', () => {
     expect(paymentEditExceeds(5000, 9000, 18000, 18000)).toBe(false);
+  });
+});
+
+describe('paymentEditMax', () => {
+  it('rounds to paise so the exact balance is never blocked by float noise', () => {
+    expect(paymentEditMax(0.03, 0.29)).toBe(0.32);
+    expect(paymentEditMax(12000, 50)).toBe(12050);
   });
 });

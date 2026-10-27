@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ledgerEntrySchema, FUND_SOURCE_LABELS } from '@/lib/ledger-schemas';
+import { ledgerEntrySchema, ledgerEntryEditSchema, FUND_SOURCE_LABELS } from '@/lib/ledger-schemas';
 
 const validEntry = {
   type: 'EXPENDITURE',
@@ -155,5 +155,17 @@ describe('ledgerEntrySchema — plain-language errors', () => {
   it('asks for a note when the category is Other', () => {
     const r = ledgerEntrySchema.safeParse({ ...validEntry, category: 'OTHER', notes: null });
     expect(r.error!.issues.map((i) => i.message)).toContain('Add a note when the category is Other');
+  });
+});
+
+describe('ledgerEntryEditSchema', () => {
+  it('keeps an older category that is no longer in the list when it is unchanged', () => {
+    const parsed = ledgerEntryEditSchema('FERTILIZER').safeParse({ ...validEntry, category: 'FERTILIZER' });
+    expect(parsed.success).toBe(true);
+  });
+
+  it('still refuses switching to a category outside the list', () => {
+    const parsed = ledgerEntryEditSchema('FERTILIZER').safeParse({ ...validEntry, category: 'LABOR' });
+    expect(parsed.success).toBe(false);
   });
 });

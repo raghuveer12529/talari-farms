@@ -53,6 +53,11 @@ export function exceedsBalance(payment: number, amount: number, paid: number): b
   return payment > balanceLeft(amount, paid) + TOLERANCE;
 }
 
+/** Most a payment can be edited up to: what's left plus its own amount, in paise. */
+export function paymentEditMax(balance: number, paymentAmount: number): number {
+  return round2(balance + paymentAmount);
+}
+
 /** Editing a payment: its current amount counts as unpaid again before checking the new one. */
 export function paymentEditExceeds(newAmount: number, oldAmount: number, tradeAmount: number, paidTotal: number): boolean {
   return exceedsBalance(newAmount, tradeAmount, paidTotal - oldAmount);
