@@ -134,6 +134,11 @@ export default function PurchaseForm({
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {lockedFields && (
+                <p className="rounded-xl bg-muted px-4 py-3 text-xs text-muted-foreground">
+                  This purchase has payments, so its farmer and date are locked. Remove the payments to change them.
+                </p>
+              )}
               <div className="space-y-1.5">
                 <label htmlFor="pu-farmer" className="text-sm font-bold text-foreground">Farmer *</label>
                 <select

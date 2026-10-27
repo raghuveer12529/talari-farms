@@ -147,6 +147,12 @@ export default function DeliveryForm({
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {lockedFields && (
+                <p className="rounded-xl bg-muted px-4 py-3 text-xs text-muted-foreground">
+                  This delivery has payments, so its client, product and date are locked. Remove the payments to change
+                  them.
+                </p>
+              )}
               <div className="space-y-1.5">
                 <label htmlFor="dl-client" className="text-sm font-bold text-foreground">Client *</label>
                 <select
