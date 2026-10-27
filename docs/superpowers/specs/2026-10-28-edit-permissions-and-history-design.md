@@ -36,10 +36,9 @@ partners can see**.
 ## Rules
 
 **Ownership.** An entry belongs to whoever recorded it (`recordedById`). For legacy ledger
-entries where `recordedById` is null, the owner is `partnerId`. *(My call: today
-`canDeleteEntry` also lets the partner whose money it was delete an entry someone else
-recorded for them. Under "one partner cannot delete another partner's entries" that goes
-away. Flag if that's wrong.)*
+entries where `recordedById` is null, the owner is `partnerId`. Confirmed: the recorder is
+the owner. Today `canDeleteEntry` also lets the partner whose money it was delete an entry
+someone else recorded on their behalf; that goes away (an admin can still change it).
 
 **Permission.** `ADMIN` → any entry. `PARTNER` → own entries only. Enforced on the server
 in every edit/delete action. The UI hides Edit/Delete when not allowed.
@@ -64,7 +63,8 @@ in every edit/delete action. The UI hides Edit/Delete when not allowed.
 | Delivery, purchase | as today | Permission tightens to the rule above (already recorder-or-admin). |
 | Payment received | amount, date, mode, reference, notes | Its linked INCOME ledger entry's amount and date change with it, in the same transaction. |
 | Payment made (farmer) | amount, date, mode, reference, notes | Linked EXPENDITURE entry follows. *My call: "paid from" (farm money / partner) is not editable; delete and re-record to change it, to keep the pool logic simple.* |
-| Expense / other income | everything the add form has | Through the same form used to add it, prefilled. |
+| Expense | everything the add form has | Through the same form used to add it, prefilled. |
+| Other income | not editable (delete only, with history) | Found while planning: new income can't be added any more (it comes from client payments), so there's no form to edit it with. Only older rows exist. |
 | Client rate, farmer | as today (admin-only already) | Only gains before → after history. |
 
 Where edits happen: on the delivery/purchase detail page for the item and its payments
