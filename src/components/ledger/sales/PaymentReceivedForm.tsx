@@ -6,7 +6,7 @@ import { Pencil, Plus } from 'lucide-react';
 import { recordPaymentReceived, updatePaymentReceived } from '@/actions/sales';
 import { paymentEditMax, type PaymentModeKey } from '@/lib/trade';
 import { todayLocal } from '@/lib/format';
-import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
+import { ADD_BUTTON, EDIT_LINK, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
 
 const MODES = [
   ['UPI', 'UPI'],
@@ -76,7 +76,7 @@ export default function PaymentReceivedForm({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          className={EDIT_LINK}
         >
           <Pencil size={12} /> Edit
         </button>

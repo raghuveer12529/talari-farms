@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { createFarmer, updateFarmer } from '@/actions/buying';
-import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
+import { ADD_BUTTON, EDIT_LINK, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
 
 export interface FarmerFormFarmer {
   id: string;
@@ -57,9 +57,9 @@ export default function FarmerForm({ farmer }: { farmer?: FarmerFormFarmer }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Edit ${farmer.name}`}
-          className="shrink-0 text-muted-foreground hover:text-foreground transition-colors p-2 -m-2"
+          className={EDIT_LINK}
         >
-          <Pencil size={15} />
+          <Pencil size={12} /> Edit
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)} className={ADD_BUTTON}>

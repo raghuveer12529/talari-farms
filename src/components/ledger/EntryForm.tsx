@@ -6,7 +6,7 @@ import { createLedgerEntry, updateLedgerEntry } from '@/actions/ledger';
 import { Pencil, Plus } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '@/lib/ledger-schemas';
 import { categoryLabel } from '@/lib/ledger-labels';
-import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
+import { ADD_BUTTON, EDIT_LINK, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
 import { todayLocal } from '@/lib/format';
 
 export interface LedgerPartner {
@@ -66,7 +66,7 @@ export default function EntryForm({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          className={EDIT_LINK}
         >
           <Pencil size={12} /> Edit
         </button>

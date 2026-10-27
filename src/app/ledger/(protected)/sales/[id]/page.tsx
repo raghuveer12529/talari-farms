@@ -167,7 +167,7 @@ export default async function DeliveryDetailPage({ params }: { params: Promise<{
                   {p.notes && <p className="text-xs text-muted-foreground mt-1">{p.notes}</p>}
                 </div>
                 {(isAdmin || p.recordedById === userId) && (
-                  <div className="shrink-0 pt-0.5 flex flex-col items-end gap-1.5">
+                  <div className="shrink-0 pt-0.5 flex items-center gap-3">
                     <PaymentReceivedForm
                       deliveryId={row.id}
                       balance={left}

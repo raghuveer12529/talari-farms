@@ -16,6 +16,9 @@ export const INPUT =
 export const PRIMARY_BUTTON =
   'w-full bg-gradient-hero text-white py-3 rounded-[0.875rem] font-bold text-sm mt-2 hover:opacity-90 disabled:opacity-60 transition-all';
 
+/** The one Edit link used on every card and row: "✎ Edit", next to the bin icon. */
+export const EDIT_LINK = 'inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline';
+
 export const ADD_BUTTON =
   'flex items-center gap-1.5 bg-gradient-hero text-white rounded-full px-4 py-2 sm:px-5 sm:py-2.5 text-sm font-semibold shadow-soft hover:shadow-glow transition-all';
 

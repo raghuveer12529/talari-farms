@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Pencil, Plus } from 'lucide-react';
 import { recordPaymentMade, updatePaymentMade } from '@/actions/buying';
 import type { EditablePayment } from '@/components/ledger/sales/PaymentReceivedForm';
-import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
+import { ADD_BUTTON, EDIT_LINK, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
 import { todayLocal } from '@/lib/format';
 import { paymentEditMax } from '@/lib/trade';
 
@@ -85,7 +85,7 @@ export default function PaymentMadeForm({
         <button
           type="button"
           onClick={openSheet}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          className={EDIT_LINK}
         >
           <Pencil size={12} /> Edit
         </button>
