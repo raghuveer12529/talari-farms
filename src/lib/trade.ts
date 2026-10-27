@@ -82,7 +82,7 @@ export function checkTradeDelete(paymentCount: number): string | null {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** 8 Oct 2026 (UTC, no leading zero) — dates are stored as UTC midnight. */
-function noteDate(d: Date): string {
+export function noteDate(d: Date): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
