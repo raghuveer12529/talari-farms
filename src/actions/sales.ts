@@ -11,10 +11,12 @@ import {
   clientRateSchema,
   clientSchema,
   deliverySchemaFor,
+  paymentEditSchema,
   paymentReceivedSchema,
   type ClientInput,
   type ClientRateInput,
   type DeliveryInput,
+  type PaymentEditInput,
   type PaymentReceivedInput,
 } from '@/lib/trade-schemas';
 import * as service from '@/lib/sales-service';
@@ -144,6 +146,17 @@ export async function deletePaymentReceived(paymentId: string): Promise<LedgerRe
   const w = await writer();
   if (!w.ok) return w;
   const res = await service.deletePaymentReceived(prisma, w.actor, paymentId);
+  if (!res.ok) return res;
+  revalidateSales();
+  return { ok: true };
+}
+
+export async function updatePaymentReceived(paymentId: string, input: PaymentEditInput): Promise<LedgerResult> {
+  const w = await writer();
+  if (!w.ok) return w;
+  const parsed = paymentEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const res = await service.updatePaymentReceived(prisma, w.actor, paymentId, parsed.data);
   if (!res.ok) return res;
   revalidateSales();
   return { ok: true };

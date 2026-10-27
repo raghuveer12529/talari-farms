@@ -13,9 +13,16 @@ import {
   exceedsBalance,
   formatRupees,
   noteDate,
+  paymentEditExceeds,
   paymentNote,
 } from '@/lib/trade';
-import type { ClientInput, ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib/trade-schemas';
+import type {
+  ClientInput,
+  ClientRateInput,
+  DeliveryInput,
+  PaymentEditInput,
+  PaymentReceivedInput,
+} from '@/lib/trade-schemas';
 
 export type Db = typeof prisma;
 export type Actor = { id: string; role: string };
@@ -310,6 +317,64 @@ export async function deletePaymentReceived(db: Db, actor: Actor, paymentId: str
     });
     await tx.deliveryPayment.delete({ where: { id: paymentId } });
     await tx.ledgerEntry.delete({ where: { id: payment.ledgerEntryId } });
+    return { ok: true as const, id: paymentId };
+  }, TX_OPTIONS);
+}
+
+export async function updatePaymentReceived(db: Db, actor: Actor, paymentId: string, input: PaymentEditInput): Result {
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
+  return db.$transaction(async (tx) => {
+    // Lowering income can overdraw farm money, so lock it first (same order as delete).
+    await lockFarmFunds(tx);
+    const peek = await tx.deliveryPayment.findUnique({ where: { id: paymentId }, select: { deliveryId: true } });
+    if (!peek) return { ok: false as const, error: 'Payment not found.' };
+    await lockDelivery(tx, peek.deliveryId);
+    const payment = await tx.deliveryPayment.findUnique({
+      where: { id: paymentId },
+      include: { delivery: { include: { customer: true } } },
+    });
+    if (!payment) return { ok: false as const, error: 'Payment not found.' };
+    if (!canModifyEntry(actor, payment)) {
+      return { ok: false as const, error: 'You can only change payments you recorded.' };
+    }
+
+    const oldAmount = toNum(payment.amount);
+    const tradeAmount = toNum(payment.delivery.amount);
+    const paid = await paidFor(tx, payment.deliveryId);
+    if (paymentEditExceeds(input.amount, oldAmount, tradeAmount, paid)) {
+      return {
+        ok: false as const,
+        error: `Only ${formatRupees(balanceLeft(tradeAmount, paid - oldAmount))} is left to pay on this delivery.`,
+      };
+    }
+    if (input.amount < oldAmount) {
+      const { totalIncome, spent } = await getFarmFundsTotals(tx);
+      if (incomeDeletionOverdraws(totalIncome, spent, oldAmount - input.amount)) {
+        return {
+          ok: false as const,
+          error: 'Cannot lower this income — farm money has already been spent against it. Remove those expenditures first.',
+        };
+      }
+    }
+
+    await tx.deliveryPayment.update({
+      where: { id: paymentId },
+      data: { amount: input.amount, date: input.date, mode: input.mode, reference: input.reference, notes: input.notes },
+    });
+    await tx.ledgerEntry.update({
+      where: { id: payment.ledgerEntryId },
+      data: { amount: input.amount, date: input.date },
+    });
+    await recordEdit(tx, actor, {
+      action: 'sales.payment.update',
+      entity: 'DeliveryPayment',
+      entityId: paymentId,
+      parentId: payment.deliveryId,
+      summary: `Edited payment · ${payment.delivery.customer.companyName}, delivery on ${noteDate(payment.delivery.date)}`,
+      before: payment,
+      after: input,
+      fields: PAYMENT_FIELDS,
+    });
     return { ok: true as const, id: paymentId };
   }, TX_OPTIONS);
 }

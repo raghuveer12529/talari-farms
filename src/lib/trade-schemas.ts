@@ -78,6 +78,9 @@ export const paymentReceivedSchema = z.object({
   notes: optionalText,
 });
 
+/** Editing a payment: amount, date, mode, reference, notes — never who paid or from where. */
+export const paymentEditSchema = paymentReceivedSchema;
+
 export const paymentMadeSchema = paymentReceivedSchema
   .extend({
     paidFrom: z.enum(['FARM_MONEY', 'PARTNER']),
@@ -102,3 +105,4 @@ export type PaymentReceivedInput = z.infer<typeof paymentReceivedSchema>;
 export type FarmerInput = z.infer<typeof farmerSchema>;
 export type PurchaseInput = z.infer<ReturnType<typeof purchaseSchemaFor>>;
 export type PaymentMadeInput = z.infer<typeof paymentMadeSchema>;
+export type PaymentEditInput = z.infer<typeof paymentEditSchema>;

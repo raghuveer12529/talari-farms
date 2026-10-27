@@ -9,9 +9,11 @@ import { toNum } from '@/lib/serialize';
 import { formatRupees } from '@/lib/trade';
 import {
   farmerSchema,
+  paymentEditSchema,
   paymentMadeSchema,
   purchaseSchemaFor,
   type FarmerInput,
+  type PaymentEditInput,
   type PaymentMadeInput,
   type PurchaseInput,
 } from '@/lib/trade-schemas';
@@ -145,6 +147,17 @@ export async function deletePaymentMade(paymentId: string): Promise<LedgerResult
   const w = await writer();
   if (!w.ok) return w;
   const res = await service.deletePaymentMade(prisma, w.actor, paymentId);
+  if (!res.ok) return res;
+  revalidateBuying();
+  return { ok: true };
+}
+
+export async function updatePaymentMade(paymentId: string, input: PaymentEditInput): Promise<LedgerResult> {
+  const w = await writer();
+  if (!w.ok) return w;
+  const parsed = paymentEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const res = await service.updatePaymentMade(prisma, w.actor, paymentId, parsed.data);
   if (!res.ok) return res;
   revalidateBuying();
   return { ok: true };

@@ -14,6 +14,7 @@ import {
   daysAgoText,
   latestPayment,
   PAYMENT_MODE_LABELS,
+  paymentEditExceeds,
 } from '@/lib/trade';
 import { farmFundsAvailable, exceedsPool } from '@/lib/ledger-pools';
 
@@ -132,5 +133,17 @@ describe('latestPayment', () => {
 describe('PAYMENT_MODE_LABELS', () => {
   it('labels every mode', () => {
     expect(PAYMENT_MODE_LABELS).toEqual({ UPI: 'UPI', BANK_TRANSFER: 'Bank transfer', CASH: 'Cash', CHEQUE: 'Cheque' });
+  });
+});
+
+describe('paymentEditExceeds', () => {
+  it('allows raising a payment to pay off exactly what is left', () => {
+    expect(paymentEditExceeds(18000, 9000, 18000, 9000)).toBe(false);
+  });
+  it('refuses a paisa more than what is left', () => {
+    expect(paymentEditExceeds(18000.01, 9000, 18000, 9000)).toBe(true);
+  });
+  it('always allows lowering a payment', () => {
+    expect(paymentEditExceeds(5000, 9000, 18000, 18000)).toBe(false);
   });
 });

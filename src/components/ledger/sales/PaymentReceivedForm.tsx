@@ -1,8 +1,9 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { Plus } from 'lucide-react';
-import { recordPaymentReceived } from '@/actions/sales';
+import { Pencil, Plus } from 'lucide-react';
+import { recordPaymentReceived, updatePaymentReceived } from '@/actions/sales';
+import type { PaymentModeKey } from '@/lib/trade';
 import { todayLocal } from '@/lib/format';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Sheet } from '@/components/ledger/Sheet';
 
@@ -13,7 +14,26 @@ const MODES = [
   ['CHEQUE', 'Cheque'],
 ] as const;
 
-export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryId: string; balance: number }) {
+export interface EditablePayment {
+  id: string;
+  amount: number;
+  date: string;
+  mode: PaymentModeKey;
+  reference: string | null;
+  notes: string | null;
+}
+
+export default function PaymentReceivedForm({
+  deliveryId,
+  balance,
+  payment,
+}: {
+  deliveryId: string;
+  balance: number;
+  /** When set, the form edits this payment instead of recording a new one. */
+  payment?: EditablePayment;
+}) {
+  const max = payment ? balance + payment.amount : balance;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
@@ -27,13 +47,16 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
     const f = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        const result = await recordPaymentReceived(deliveryId, {
+        const input = {
           amount: Number(f.get('amount')),
           date: new Date(String(f.get('date'))),
           mode: String(f.get('mode')) as (typeof MODES)[number][0],
           reference: String(f.get('reference') ?? ''),
           notes: String(f.get('notes') ?? ''),
-        });
+        };
+        const result = payment
+          ? await updatePaymentReceived(payment.id, input)
+          : await recordPaymentReceived(deliveryId, input);
         if (!result.ok) {
           setError(result.error);
           return;
@@ -47,11 +70,21 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={ADD_BUTTON}>
-        <Plus size={16} /> Record payment
-      </button>
+      {payment ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+        >
+          <Pencil size={12} /> Edit
+        </button>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className={ADD_BUTTON}>
+          <Plus size={16} /> Record payment
+        </button>
+      )}
       {open && (
-        <Sheet title="Payment received" onClose={() => setOpen(false)}>
+        <Sheet title={payment ? 'Edit payment' : 'Payment received'} onClose={() => setOpen(false)}>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="pr-amount" className="text-sm font-bold text-foreground">Amount (₹) *</label>
@@ -62,9 +95,9 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
                 inputMode="decimal"
                 step="0.01"
                 min="0.01"
-                max={balance}
+                max={max}
                 required
-                defaultValue={balance}
+                defaultValue={payment?.amount ?? balance}
                 className={INPUT}
               />
             </div>
@@ -75,13 +108,13 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
                 name="date"
                 type="date"
                 required
-                defaultValue={todayLocal()}
+                defaultValue={payment?.date ?? todayLocal()}
                 className={INPUT}
               />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="pr-mode" className="text-sm font-bold text-foreground">Mode *</label>
-              <select id="pr-mode" name="mode" defaultValue="UPI" className={INPUT}>
+              <select id="pr-mode" name="mode" defaultValue={payment?.mode ?? 'UPI'} className={INPUT}>
                 {MODES.map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
                 ))}
@@ -91,13 +124,25 @@ export default function PaymentReceivedForm({ deliveryId, balance }: { deliveryI
               <label htmlFor="pr-ref" className="text-sm font-bold text-foreground">
                 Reference <span className="text-muted-foreground font-normal">(optional)</span>
               </label>
-              <input id="pr-ref" name="reference" placeholder="UPI or cheque number" className={INPUT} />
+              <input
+                id="pr-ref"
+                name="reference"
+                placeholder="UPI or cheque number"
+                defaultValue={payment?.reference ?? ''}
+                className={INPUT}
+              />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="pr-notes" className="text-sm font-bold text-foreground">
                 Notes <span className="text-muted-foreground font-normal">(optional)</span>
               </label>
-              <textarea id="pr-notes" name="notes" rows={2} className={`${INPUT} resize-none`} />
+              <textarea
+                id="pr-notes"
+                name="notes"
+                rows={2}
+                defaultValue={payment?.notes ?? ''}
+                className={`${INPUT} resize-none`}
+              />
             </div>
             {error && <p role="alert" className="text-sm text-red-600 font-semibold">{error}</p>}
             <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>

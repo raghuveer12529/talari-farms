@@ -164,7 +164,19 @@ export default async function DeliveryDetailPage({ params }: { params: Promise<{
                   {p.notes && <p className="text-xs text-muted-foreground mt-1">{p.notes}</p>}
                 </div>
                 {(isAdmin || p.recordedById === userId) && (
-                  <div className="shrink-0 pt-0.5 text-right">
+                  <div className="shrink-0 pt-0.5 flex flex-col items-end gap-1.5">
+                    <PaymentReceivedForm
+                      deliveryId={row.id}
+                      balance={left}
+                      payment={{
+                        id: p.id,
+                        amount: p.amount,
+                        date: isoDay(p.date),
+                        mode: p.mode,
+                        reference: p.reference,
+                        notes: p.notes,
+                      }}
+                    />
                     <DeleteButton label="payment" action={removePayment(p.id)} />
                   </div>
                 )}

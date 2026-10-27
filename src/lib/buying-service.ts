@@ -15,8 +15,9 @@ import {
   farmerPaymentNote,
   formatRupees,
   noteDate,
+  paymentEditExceeds,
 } from '@/lib/trade';
-import type { FarmerInput, PaymentMadeInput, PurchaseInput } from '@/lib/trade-schemas';
+import type { FarmerInput, PaymentEditInput, PaymentMadeInput, PurchaseInput } from '@/lib/trade-schemas';
 
 export type Db = typeof prisma;
 export type Actor = { id: string; role: string };
@@ -312,6 +313,66 @@ export async function deletePaymentMade(db: Db, actor: Actor, paymentId: string)
     });
     await tx.purchasePayment.delete({ where: { id: paymentId } });
     await tx.ledgerEntry.delete({ where: { id: payment.ledgerEntryId } });
+    return { ok: true as const, id: paymentId };
+  }, TX_OPTIONS);
+}
+
+export async function updatePaymentMade(db: Db, actor: Actor, paymentId: string, input: PaymentEditInput): Result {
+  if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
+  return db.$transaction(async (tx) => {
+    const peek = await tx.purchasePayment.findUnique({
+      where: { id: paymentId },
+      select: { purchaseId: true, ledgerEntry: { select: { source: true } } },
+    });
+    if (!peek) return { ok: false as const, error: 'Payment not found.' };
+    const fromFarm = peek.ledgerEntry.source === 'FARM_INCOME';
+    // Lock order: farm funds first, then the purchase row (same as recording).
+    if (fromFarm) await lockFarmFunds(tx);
+    await lockPurchase(tx, peek.purchaseId);
+    const payment = await tx.purchasePayment.findUnique({
+      where: { id: paymentId },
+      include: { purchase: { include: { farmer: true } } },
+    });
+    if (!payment) return { ok: false as const, error: 'Payment not found.' };
+    if (!canModifyEntry(actor, payment)) {
+      return { ok: false as const, error: 'You can only change payments you recorded.' };
+    }
+
+    const oldAmount = toNum(payment.amount);
+    const tradeAmount = toNum(payment.purchase.amount);
+    const paid = await paidFor(tx, payment.purchaseId);
+    if (paymentEditExceeds(input.amount, oldAmount, tradeAmount, paid)) {
+      return {
+        ok: false as const,
+        error: `Only ${formatRupees(balanceLeft(tradeAmount, paid - oldAmount))} is left to pay on this purchase.`,
+      };
+    }
+    if (fromFarm && input.amount > oldAmount) {
+      const { totalIncome, spent } = await getFarmFundsTotals(tx);
+      const available = farmFundsAvailable(totalIncome, spent);
+      if (exceedsPool(input.amount - oldAmount, available)) {
+        return { ok: false as const, error: `Only ${formatRupees(available)} available in farm money.` };
+      }
+    }
+
+    await tx.purchasePayment.update({
+      where: { id: paymentId },
+      data: { amount: input.amount, date: input.date, mode: input.mode, reference: input.reference, notes: input.notes },
+    });
+    await tx.ledgerEntry.update({
+      where: { id: payment.ledgerEntryId },
+      data: { amount: input.amount, date: input.date },
+    });
+    await recordEdit(tx, actor, {
+      action: 'buying.payment.update',
+      entity: 'PurchasePayment',
+      entityId: paymentId,
+      parentId: payment.purchaseId,
+      summary: `Edited payment · ${payment.purchase.farmer.name}, purchase on ${noteDate(payment.purchase.date)}`,
+      before: payment,
+      after: input,
+      fields: PAYMENT_FIELDS,
+    });
     return { ok: true as const, id: paymentId };
   }, TX_OPTIONS);
 }

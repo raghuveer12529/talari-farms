@@ -53,6 +53,11 @@ export function exceedsBalance(payment: number, amount: number, paid: number): b
   return payment > balanceLeft(amount, paid) + TOLERANCE;
 }
 
+/** Editing a payment: its current amount counts as unpaid again before checking the new one. */
+export function paymentEditExceeds(newAmount: number, oldAmount: number, tradeAmount: number, paidTotal: number): boolean {
+  return exceedsBalance(newAmount, tradeAmount, paidTotal - oldAmount);
+}
+
 type TradeKey = { partyId: string; date: Date; product?: string };
 
 export function checkTradeEdit(
