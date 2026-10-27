@@ -119,6 +119,8 @@ export default async function SalesPage({
     href: `/ledger/sales/${d.id}`,
     name: d.clientName,
     meta: `${formatDate(d.date)} · ${categoryLabel(d.product)} · ${qtyText(d.acceptedQty, d.unit)}`,
+    date: d.date,
+    details: `${categoryLabel(d.product)} · ${qtyText(d.acceptedQty, d.unit)}`,
     amount: d.amount,
     left: balanceLeft(d.amount, d.paid),
     state: payState(d.amount, d.paid),

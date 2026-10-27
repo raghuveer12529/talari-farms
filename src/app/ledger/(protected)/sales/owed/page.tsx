@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { toNum } from '@/lib/serialize';
 import { formatDate } from '@/lib/format';
 import PageHeader from '@/components/ledger/PageHeader';
 import StatStrip from '@/components/ledger/StatStrip';
+import ItemCard, { CardFooter, CardGrid } from '@/components/ledger/ItemCard';
 import Money from '@/components/ledger/Money';
 
 export default async function ClientsOwePage() {
@@ -57,32 +57,40 @@ export default async function ClientsOwePage() {
           <p className="text-muted-foreground text-sm">No deliveries yet.</p>
         </div>
       ) : (
-        <ul className="glass-card rounded-2xl divide-y divide-border/30 overflow-hidden">
-          {clients.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/ledger/sales?client=${c.id}`}
-                className="flex items-center gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="font-semibold text-foreground truncate">{c.name}</p>
-                    {c.owed > 0.005 ? (
-                      <Money value={c.owed} className="font-bold text-red-500" />
-                    ) : (
-                      <span className="text-sm font-semibold text-green-600">All paid</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Delivered <Money value={c.delivered} /> · Received <Money value={c.received} />
-                    {c.oldest && <> · Unpaid since {formatDate(c.oldest)}</>}
-                  </p>
-                </div>
-                <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <CardGrid>
+          {clients.map((c) => {
+            const owes = c.owed > 0.005;
+            const href = `/ledger/sales?client=${c.id}`;
+            return (
+              <ItemCard
+                key={c.id}
+                tile={{ initials: c.name }}
+                title={c.name}
+                details={[
+                  <>
+                    Delivered <Money value={c.delivered} />
+                  </>,
+                  <>
+                    Received <Money value={c.received} className="font-semibold text-green-600" />
+                  </>,
+                ]}
+                amount={c.owed}
+                pill={owes ? { label: 'Owes', tone: 'outstanding' } : { label: 'All paid', tone: 'paid' }}
+                href={href}
+                footer={
+                  <CardFooter>
+                    <span className="text-muted-foreground">
+                      {c.oldest ? `Unpaid since ${formatDate(c.oldest)}` : 'Nothing pending'}
+                    </span>
+                    <Link href={href} className="font-bold text-primary hover:underline">
+                      View ›
+                    </Link>
+                  </CardFooter>
+                }
+              />
+            );
+          })}
+        </CardGrid>
       )}
     </div>
   );

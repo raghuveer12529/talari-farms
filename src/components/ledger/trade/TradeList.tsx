@@ -5,14 +5,19 @@ import Link from 'next/link';
 import { LayoutGrid, List } from 'lucide-react';
 import Money from '@/components/ledger/Money';
 import StatusChip from '@/components/ledger/sales/StatusChip';
+import ItemCard, { CardFooter, CardGrid, type PillTone } from '@/components/ledger/ItemCard';
 import { formatRupees, type PayState } from '@/lib/trade';
 
 export interface TradeItem {
   id: string;
   href: string;
   name: string;
-  /** e.g. "20 Oct 2026 · Mango · 300 kg" */
+  /** e.g. "20 Oct 2026 · Mango · 300 kg" (list rows) */
   meta: string;
+  /** Shown in the card's date tile. */
+  date: Date;
+  /** The meta line without the date, e.g. "Mango · 300 kg" (cards) */
+  details: string;
   amount: number;
   left: number;
   state: PayState;
@@ -24,10 +29,10 @@ export interface TradeItem {
 
 type View = 'cards' | 'list';
 
-const EDGE: Record<PayState, string> = {
-  UNPAID: 'border-l-amber-400',
-  PART_PAID: 'border-l-sky-400',
-  PAID: 'border-l-green-500',
+const PILL_TONE: Record<PayState, PillTone> = {
+  UNPAID: 'outstanding',
+  PART_PAID: 'partial',
+  PAID: 'paid',
 };
 
 const MARK_PAID =
@@ -143,32 +148,28 @@ export default function TradeList({
       {items.length === 0 ? (
         empty
       ) : view === 'cards' ? (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <CardGrid>
           {items.map((item) => (
-            <li
+            <ItemCard
               key={item.id}
-              className={`glass-card flex flex-col overflow-hidden rounded-2xl border-l-4 ${EDGE[item.state]}`}
-            >
-              <Link href={item.href} className="block flex-1 px-4 pt-3.5 pb-3 hover:bg-muted/30 transition-colors">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="truncate font-semibold text-foreground">{item.name}</p>
-                  <StatusChip state={item.state} labels={labels} />
-                </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.meta}</p>
-                <Money value={item.amount} className="mt-2 block font-display text-2xl font-bold text-foreground" />
-              </Link>
-              <div className="border-t border-border/30">
-                {openId === item.id ? (
+              tile={{ date: item.date }}
+              title={item.name}
+              details={[item.details]}
+              amount={item.amount}
+              pill={{ label: labels[item.state], tone: PILL_TONE[item.state] }}
+              href={item.href}
+              footer={
+                openId === item.id ? (
                   renderConfirm(item, close)
                 ) : (
-                  <div className="flex h-11 items-center justify-between gap-2 px-4 text-xs">
+                  <CardFooter>
                     <Footer item={item} onMarkPaid={() => setOpenId(item.id)} />
-                  </div>
-                )}
-              </div>
-            </li>
+                  </CardFooter>
+                )
+              }
+            />
           ))}
-        </ul>
+        </CardGrid>
       ) : (
         <ul className="glass-card divide-y divide-border/30 overflow-hidden rounded-2xl">
           {items.map((item) => {

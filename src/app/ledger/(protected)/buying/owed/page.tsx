@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { toNum } from '@/lib/serialize';
 import { formatDate } from '@/lib/format';
 import PageHeader from '@/components/ledger/PageHeader';
 import StatStrip from '@/components/ledger/StatStrip';
+import ItemCard, { CardFooter, CardGrid } from '@/components/ledger/ItemCard';
 import Money from '@/components/ledger/Money';
 
 export default async function WeOweFarmersPage() {
@@ -57,32 +57,40 @@ export default async function WeOweFarmersPage() {
           <p className="text-muted-foreground text-sm">No purchases yet.</p>
         </div>
       ) : (
-        <ul className="glass-card rounded-2xl divide-y divide-border/30 overflow-hidden">
-          {farmers.map((f) => (
-            <li key={f.id}>
-              <Link
-                href={`/ledger/buying?farmer=${f.id}`}
-                className="flex items-center gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="font-semibold text-foreground truncate">{f.name}</p>
-                    {f.owed > 0.005 ? (
-                      <Money value={f.owed} className="font-bold text-red-500" />
-                    ) : (
-                      <span className="text-sm font-semibold text-green-600">All paid</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Bought <Money value={f.bought} /> · Paid <Money value={f.paid} />
-                    {f.oldest && <> · Unpaid since {formatDate(f.oldest)}</>}
-                  </p>
-                </div>
-                <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <CardGrid>
+          {farmers.map((f) => {
+            const owes = f.owed > 0.005;
+            const href = `/ledger/buying?farmer=${f.id}`;
+            return (
+              <ItemCard
+                key={f.id}
+                tile={{ initials: f.name }}
+                title={f.name}
+                details={[
+                  <>
+                    Bought <Money value={f.bought} />
+                  </>,
+                  <>
+                    Paid <Money value={f.paid} className="font-semibold text-green-600" />
+                  </>,
+                ]}
+                amount={f.owed}
+                pill={owes ? { label: 'To pay', tone: 'outstanding' } : { label: 'All paid', tone: 'paid' }}
+                href={href}
+                footer={
+                  <CardFooter>
+                    <span className="text-muted-foreground">
+                      {f.oldest ? `Unpaid since ${formatDate(f.oldest)}` : 'Nothing pending'}
+                    </span>
+                    <Link href={href} className="font-bold text-primary hover:underline">
+                      View ›
+                    </Link>
+                  </CardFooter>
+                }
+              />
+            );
+          })}
+        </CardGrid>
       )}
     </div>
   );

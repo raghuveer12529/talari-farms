@@ -104,6 +104,8 @@ export default async function BuyingPage({
     href: `/ledger/buying/${p.id}`,
     name: p.farmerName,
     meta: `${formatDate(p.date)} · ${qtyText(p.acceptedQty, p.unit)}`,
+    date: p.date,
+    details: qtyText(p.acceptedQty, p.unit),
     amount: p.amount,
     left: balanceLeft(p.amount, p.paid),
     state: payState(p.amount, p.paid),
