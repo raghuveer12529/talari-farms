@@ -53,7 +53,7 @@ export default function ItemCard({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-foreground">{title}</p>
+        <p className="line-clamp-2 break-words font-semibold leading-snug text-foreground">{title}</p>
         {details.map((d, i) => (
           <p key={i} className="mt-0.5 break-words text-xs text-muted-foreground">
             {d}
