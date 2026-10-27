@@ -208,6 +208,7 @@ export default function PurchaseForm({
                     placeholder="0"
                     className={INPUT}
                   />
+                  <p className="text-[11px] text-muted-foreground">Not charged — kept for your records.</p>
                 </div>
               </div>
 
