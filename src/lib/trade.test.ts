@@ -11,6 +11,9 @@ import {
   farmerPaymentNote,
   DELIVERY_STATUS_LABELS,
   PURCHASE_STATUS_LABELS,
+  daysAgoText,
+  latestPayment,
+  PAYMENT_MODE_LABELS,
 } from '@/lib/trade';
 import { farmFundsAvailable, exceedsPool } from '@/lib/ledger-pools';
 
@@ -94,5 +97,40 @@ describe('payment notes', () => {
     expect(farmerPaymentNote('Parasuram', new Date('2026-10-09'))).toBe(
       'Paid Parasuram for purchase on 9 Oct 2026',
     );
+  });
+});
+
+describe('daysAgoText', () => {
+  const today = new Date(Date.UTC(2026, 9, 27));
+  it('names today and yesterday', () => {
+    expect(daysAgoText(new Date(Date.UTC(2026, 9, 27)), today)).toBe('Today');
+    expect(daysAgoText(new Date(Date.UTC(2026, 9, 26)), today)).toBe('Yesterday');
+  });
+  it('counts days otherwise', () => {
+    expect(daysAgoText(new Date(Date.UTC(2026, 9, 20)), today)).toBe('7 days ago');
+    expect(daysAgoText(new Date(Date.UTC(2026, 8, 27)), today)).toBe('30 days ago');
+  });
+  it('treats future dates as today', () => {
+    expect(daysAgoText(new Date(Date.UTC(2026, 9, 29)), today)).toBe('Today');
+  });
+});
+
+describe('latestPayment', () => {
+  it('returns null with no payments', () => {
+    expect(latestPayment([])).toBeNull();
+  });
+  it('picks the latest by date', () => {
+    const p = latestPayment([
+      { date: new Date(Date.UTC(2026, 9, 24)), mode: 'UPI' as const },
+      { date: new Date(Date.UTC(2026, 9, 25)), mode: 'CASH' as const },
+      { date: new Date(Date.UTC(2026, 9, 20)), mode: 'CHEQUE' as const },
+    ]);
+    expect(p).toEqual({ date: new Date(Date.UTC(2026, 9, 25)), mode: 'CASH' });
+  });
+});
+
+describe('PAYMENT_MODE_LABELS', () => {
+  it('labels every mode', () => {
+    expect(PAYMENT_MODE_LABELS).toEqual({ UPI: 'UPI', BANK_TRANSFER: 'Bank transfer', CASH: 'Cash', CHEQUE: 'Cheque' });
   });
 });

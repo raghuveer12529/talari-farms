@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { toNum } from '@/lib/serialize';
 import { formatDate } from '@/lib/format';
 import PageHeader from '@/components/ledger/PageHeader';
-import SummaryCard from '@/components/ledger/SummaryCard';
+import StatStrip from '@/components/ledger/StatStrip';
 import Money from '@/components/ledger/Money';
 
 export default async function ClientsOwePage() {
@@ -44,9 +44,9 @@ export default async function ClientsOwePage() {
         ← Sales
       </Link>
 
-      <SummaryCard
-        main={{ label: 'Clients owe us', value: totalOwed, tone: totalOwed > 0 ? 'negative' : 'neutral' }}
-        others={[
+      <StatStrip
+        stats={[
+          { label: 'Clients owe us', short: 'Owe us', value: totalOwed, tone: totalOwed > 0 ? 'outstanding' : 'neutral' },
           { label: 'Delivered', value: clients.reduce((s, c) => s + c.delivered, 0) },
           { label: 'Received', value: clients.reduce((s, c) => s + c.received, 0), tone: 'positive' },
         ]}

@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { toNum } from '@/lib/serialize';
-import { balanceLeft, formatRupees, payState } from '@/lib/trade';
+import { balanceLeft, formatRupees, payState, qtyText } from '@/lib/trade';
 import { categoryLabel } from '@/lib/ledger-labels';
 import { formatDate } from '@/lib/format';
 import { deleteDelivery, deletePaymentReceived } from '@/actions/sales';
@@ -13,7 +13,6 @@ import DeleteButton from '@/components/ledger/DeleteButton';
 import StatusChip from '@/components/ledger/sales/StatusChip';
 import DeliveryForm from '@/components/ledger/sales/DeliveryForm';
 import PaymentReceivedForm from '@/components/ledger/sales/PaymentReceivedForm';
-import { qtyText } from '@/components/ledger/sales/DeliveryRow';
 
 const MODE_LABELS: Record<string, string> = {
   UPI: 'UPI',

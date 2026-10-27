@@ -22,29 +22,52 @@ const PERIODS: { key: Period; label: string; empty: string }[] = [
   { key: 'ALL', label: 'All time', empty: 'yet' },
 ];
 
-/** Two-segment bar: each non-zero segment keeps a visible minimum, 2px gap, rounded ends. */
-function SplitBar({ a, b, aClass, bClass }: { a: number; b: number; aClass: string; bClass: string }) {
-  const total = a + b;
+// Same meaning, same color in every block.
+const SETTLED = 'bg-green-600';
+const OUTSTANDING = 'bg-amber-500';
+const EXPENSE_SHADES = ['bg-orange-700', 'bg-orange-500', 'bg-orange-300', 'bg-orange-200'];
+
+interface Part {
+  label: string;
+  value: number;
+  color: string;
+}
+
+/** Segmented bar: each non-zero part keeps a visible minimum, 2px gap, rounded ends. */
+function Bar({ parts }: { parts: Part[] }) {
+  const total = parts.reduce((t, p) => t + p.value, 0);
   return (
     <div className="flex h-3 gap-0.5" aria-hidden>
-      {a > 0 && (
-        <div className={`h-full rounded-full ${aClass}`} style={{ flexGrow: a / total, flexBasis: 0, minWidth: 8 }} />
-      )}
-      {b > 0 && (
-        <div className={`h-full rounded-full ${bClass}`} style={{ flexGrow: b / total, flexBasis: 0, minWidth: 8 }} />
-      )}
+      {parts
+        .filter((p) => p.value > 0)
+        .map((p) => (
+          <div
+            key={p.label}
+            className={`h-full rounded-full ${p.color}`}
+            style={{ flexGrow: p.value / total, flexBasis: 0, minWidth: 8 }}
+          />
+        ))}
     </div>
   );
 }
 
-function Legend({ color, label, value }: { color: string; label: string; value: number }) {
+/** Label, big total, bar, then one legend row per part with the amount right-aligned. */
+function Breakdown({ label, total, parts }: { label: string; total: number; parts: Part[] }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={`h-2.5 w-2.5 rounded-full ${color}`} aria-hidden />
-      <span className="text-foreground">
-        {label} <Money value={value} compact={false} className="font-bold" />
-      </span>
-    </span>
+    <>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <Money value={total} compact={false} className="block text-2xl font-bold text-foreground mb-3" />
+      <Bar parts={parts} />
+      <ul className="mt-3 space-y-1 text-sm">
+        {parts.map((p) => (
+          <li key={p.label} className="flex items-center gap-2">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.color}`} aria-hidden />
+            <span className="truncate text-foreground">{p.label}</span>
+            <Money value={p.value} compact={false} className="ml-auto shrink-0 font-bold text-foreground" />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -130,15 +153,14 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
           {s.moneyIn.deliveredWorth === 0 ? (
             <p className="text-sm text-muted-foreground py-3">No deliveries {when === 'yet' ? 'yet' : when}.</p>
           ) : (
-            <>
-              <p className="text-sm text-muted-foreground">Delivered worth</p>
-              <Money value={s.moneyIn.deliveredWorth} compact={false} className="block text-2xl font-bold text-foreground mb-3" />
-              <SplitBar a={s.moneyIn.received} b={s.moneyIn.pending} aClass="bg-green-600" bClass="bg-amber-500" />
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <Legend color="bg-green-600" label="Received" value={s.moneyIn.received} />
-                <Legend color="bg-amber-500" label="Pending" value={s.moneyIn.pending} />
-              </div>
-            </>
+            <Breakdown
+              label="Delivered worth"
+              total={s.moneyIn.deliveredWorth}
+              parts={[
+                { label: 'Received', value: s.moneyIn.received, color: SETTLED },
+                { label: 'Still to get', value: s.moneyIn.pending, color: OUTSTANDING },
+              ]}
+            />
           )}
           {s.moneyIn.otherIncome > 0 && (
             <p className="mt-3 pt-3 border-t border-border/30 text-sm flex justify-between gap-3">
@@ -152,15 +174,14 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
           {s.moneyOut.boughtWorth === 0 ? (
             <p className="text-sm text-muted-foreground py-3">No purchases {when}.</p>
           ) : (
-            <>
-              <p className="text-sm text-muted-foreground">Bought worth</p>
-              <Money value={s.moneyOut.boughtWorth} compact={false} className="block text-2xl font-bold text-foreground mb-3" />
-              <SplitBar a={s.moneyOut.paid} b={s.moneyOut.toPay} aClass="bg-blue-500" bClass="bg-red-500" />
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <Legend color="bg-blue-500" label="Paid" value={s.moneyOut.paid} />
-                <Legend color="bg-red-500" label="To pay" value={s.moneyOut.toPay} />
-              </div>
-            </>
+            <Breakdown
+              label="Bought worth"
+              total={s.moneyOut.boughtWorth}
+              parts={[
+                { label: 'Paid', value: s.moneyOut.paid, color: SETTLED },
+                { label: 'Still to pay', value: s.moneyOut.toPay, color: OUTSTANDING },
+              ]}
+            />
           )}
         </Block>
 
@@ -168,24 +189,15 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
           {s.expenses.length === 0 ? (
             <p className="text-sm text-muted-foreground py-3">No expenses {when}.</p>
           ) : (
-            <ul className="space-y-3">
-              {s.expenses.map((e) => (
-                <li key={e.category}>
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="font-semibold text-foreground truncate">
-                      {e.category === EVERYTHING_ELSE ? 'Everything else' : categoryLabel(e.category)}
-                    </span>
-                    <Money value={e.amount} compact={false} className="font-bold text-foreground shrink-0" />
-                  </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.max((e.amount / expenseTotal) * 100, 3)}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Breakdown
+              label="Spent"
+              total={expenseTotal}
+              parts={s.expenses.map((e, i) => ({
+                label: e.category === EVERYTHING_ELSE ? 'Everything else' : categoryLabel(e.category),
+                value: e.amount,
+                color: EXPENSE_SHADES[i] ?? EXPENSE_SHADES[EXPENSE_SHADES.length - 1],
+              }))}
+            />
           )}
         </Block>
       </div>

@@ -3,14 +3,13 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { toNum } from '@/lib/serialize';
-import { PURCHASE_STATUS_LABELS, balanceLeft, formatRupees, payState } from '@/lib/trade';
+import { PURCHASE_STATUS_LABELS, balanceLeft, formatRupees, payState, qtyText } from '@/lib/trade';
 import { formatDate } from '@/lib/format';
 import { deletePurchase, deletePaymentMade } from '@/actions/buying';
 import PageHeader from '@/components/ledger/PageHeader';
 import Money from '@/components/ledger/Money';
 import DeleteButton from '@/components/ledger/DeleteButton';
 import StatusChip from '@/components/ledger/sales/StatusChip';
-import { qtyText } from '@/components/ledger/sales/DeliveryRow';
 import PurchaseForm from '@/components/ledger/buying/PurchaseForm';
 import PaymentMadeForm from '@/components/ledger/buying/PaymentMadeForm';
 

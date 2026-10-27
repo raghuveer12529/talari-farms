@@ -10,7 +10,7 @@ import { canDeleteEntry } from '@/lib/ledger-auth';
 import { formatDate } from '@/lib/format';
 import Money from '@/components/ledger/Money';
 import PageHeader from '@/components/ledger/PageHeader';
-import SummaryCard from '@/components/ledger/SummaryCard';
+import StatStrip from '@/components/ledger/StatStrip';
 
 export default async function ExpensesPage() {
   const session = await auth();
@@ -49,11 +49,11 @@ export default async function ExpensesPage() {
         action={<EntryForm partners={partners} currentUserId={session!.user.id} />}
       />
 
-      <SummaryCard
-        main={{ label: 'Spent', value: totalSpent, tone: 'negative' }}
-        others={[
-          { label: 'Paid by partners', value: paidByPartners, tone: 'neutral' },
-          { label: 'From farm money', value: fromFarmMoney, tone: 'neutral' },
+      <StatStrip
+        stats={[
+          { label: 'Spent', value: totalSpent },
+          { label: 'Paid by partners', short: 'By partners', value: paidByPartners },
+          { label: 'From farm money', short: 'Farm money', value: fromFarmMoney },
         ]}
       />
 

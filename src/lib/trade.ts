@@ -1,5 +1,7 @@
 /** Pure rules for deliveries (client trades), purchases (farmer trades) and their payments. */
 
+import { formatNumber } from '@/lib/format';
+
 const TOLERANCE = 0.005;
 
 function round2(n: number): number {
@@ -90,4 +92,44 @@ export function paymentNote(clientName: string, deliveryDate: Date): string {
 
 export function farmerPaymentNote(farmerName: string, purchaseDate: Date): string {
   return `Paid ${farmerName} for purchase on ${noteDate(purchaseDate)}`;
+}
+
+export type PaymentModeKey = 'UPI' | 'BANK_TRANSFER' | 'CASH' | 'CHEQUE';
+
+export const PAYMENT_MODE_LABELS: Record<PaymentModeKey, string> = {
+  UPI: 'UPI',
+  BANK_TRANSFER: 'Bank transfer',
+  CASH: 'Cash',
+  CHEQUE: 'Cheque',
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "Today", "Yesterday" or "N days ago" — both dates are UTC midnight. */
+export function daysAgoText(date: Date, today: Date): string {
+  const days = Math.max(0, Math.round((today.getTime() - date.getTime()) / DAY_MS));
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${days} days ago`;
+}
+
+export function latestPayment<M extends string>(payments: { date: Date; mode: M }[]): { date: Date; mode: M } | null {
+  let latest: { date: Date; mode: M } | null = null;
+  for (const p of payments) {
+    if (!latest || p.date > latest.date) latest = { date: p.date, mode: p.mode };
+  }
+  return latest;
+}
+
+export function qtyText(qty: number, unit: 'KG' | 'PIECE' | null): string {
+  const n = formatNumber(qty, 3);
+  if (unit === 'KG') return `${n} kg`;
+  if (unit === 'PIECE') return `${n} ${qty === 1 ? 'piece' : 'pieces'}`;
+  return n;
+}
+
+/** Today in India, as UTC midnight (how trade dates are stored). */
+export function todayIST(): Date {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
 }
