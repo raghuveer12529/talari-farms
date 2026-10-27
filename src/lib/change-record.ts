@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { diffFields, type FieldChange, type FieldSpec, type SnapshotLine } from '@/lib/change-log';
 
-type Actor = { id: string; role: string };
+type Actor = { id: string; role: string; name?: string };
 
 interface ChangeInput {
   action: string; // e.g. "sales.payment.update"
@@ -19,12 +19,13 @@ interface ChangeInput {
  * is not best-effort: if it fails, it throws and the change it describes rolls back.
  */
 export async function recordChange(tx: Prisma.TransactionClient, actor: Actor, input: ChangeInput): Promise<void> {
-  const user = await tx.user.findUnique({ where: { id: actor.id }, select: { name: true, email: true } });
+  // The session already carries the name; only look it up when it doesn't (one fewer round trip).
+  const user = actor.name ? null : await tx.user.findUnique({ where: { id: actor.id }, select: { name: true, email: true } });
   const metadata = input.changes ? { changes: input.changes } : input.snapshot ? { snapshot: input.snapshot } : undefined;
   await tx.auditLog.create({
     data: {
       userId: actor.id,
-      userName: user?.name ?? user?.email ?? 'unknown',
+      userName: actor.name ?? user?.name ?? user?.email ?? 'unknown',
       userRole: actor.role,
       action: input.action,
       entity: input.entity,

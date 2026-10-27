@@ -119,7 +119,7 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
   const entry = await prisma.ledgerEntry.findUnique({ where: { id }, include: { partner: { select: { name: true } } } });
   if (!entry) throw new Error('Entry not found');
 
-  const actor = { id: session.user.id, role: session.user.role as string };
+  const actor = { id: session.user.id, role: session.user.role as string, name: session.user.name ?? undefined };
   if (!canModifyEntry(actor, entry)) {
     return { ok: false, error: 'You can only change entries you recorded.' };
   }
@@ -170,7 +170,7 @@ export async function updateLedgerEntry(id: string, formData: FormData): Promise
   if (!assertLedgerWriter(session.user.role)) {
     return { ok: false, error: 'You do not have permission to change ledger entries.' };
   }
-  const actor = { id: session.user.id, role: session.user.role as string };
+  const actor = { id: session.user.id, role: session.user.role as string, name: session.user.name ?? undefined };
   const raw = {
     type: formData.get('type'),
     amount: formData.get('amount'),

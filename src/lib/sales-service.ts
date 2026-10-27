@@ -25,7 +25,8 @@ import type {
 } from '@/lib/trade-schemas';
 
 export type Db = typeof prisma;
-export type Actor = { id: string; role: string };
+/** `name` comes from the login session, so history records needn't look it up. */
+export type Actor = { id: string; role: string; name?: string };
 type Result = Promise<LedgerResult & { id?: string }>;
 
 const NO_PERMISSION = 'You do not have permission to do this.';

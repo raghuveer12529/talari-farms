@@ -34,7 +34,7 @@ async function writer(): Promise<{ ok: true; actor: service.Actor } | { ok: fals
   if (!assertLedgerWriter(session.user.role)) {
     return { ok: false, error: 'You do not have permission to use the sales ledger.' };
   }
-  return { ok: true, actor: { id: session.user.id, role: session.user.role as string } };
+  return { ok: true, actor: { id: session.user.id, role: session.user.role as string, name: session.user.name ?? undefined } };
 }
 
 /** Rate the amount-vs-qty check should use: the client's current price (fruit only matters). */
