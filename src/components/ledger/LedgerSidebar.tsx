@@ -10,6 +10,7 @@ import {
   ShoppingBasket,
   Receipt,
   Users,
+  History,
   Settings,
   LogOut,
   Leaf,
@@ -21,6 +22,7 @@ const navItems = [
   { label: 'Buying', href: '/ledger/buying', icon: ShoppingBasket },
   { label: 'Expenses', href: '/ledger/expenses', icon: Receipt },
   { label: 'Partners', href: '/ledger/partners', icon: Users },
+  { label: 'Changes', href: '/ledger/changes', icon: History },
 ];
 
 const settingsItem = { label: 'Settings', href: '/ledger/settings', icon: Settings };

@@ -1,4 +1,4 @@
-import type { AuditLog } from '@prisma/client';
+import { Prisma, type AuditLog } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { FieldChange, SnapshotLine } from '@/lib/change-log';
 
@@ -61,4 +61,50 @@ export async function getItemHistory(parentId: string): Promise<ChangeRow[]> {
     orderBy: { createdAt: 'desc' },
   });
   return logs.map(toChangeRow);
+}
+
+/** Edits and deletes across the ledger with full details; older summary-only records are left out. */
+const LEDGER_CHANGES: Prisma.AuditLogWhereInput = {
+  OR: [{ action: { startsWith: 'sales.' } }, { action: { startsWith: 'buying.' } }, { action: { startsWith: 'ledger.entry.' } }],
+  AND: [
+    { OR: [{ action: { endsWith: '.update' } }, { action: { endsWith: '.delete' } }, { action: 'sales.rate.set' }] },
+    { NOT: { metadata: { equals: Prisma.AnyNull } } },
+  ],
+};
+
+export async function getChanges(opts: {
+  userId?: string;
+  page: number;
+  pageSize: number;
+}): Promise<{ rows: (ChangeRow & { href: string | null })[]; total: number }> {
+  const where: Prisma.AuditLogWhereInput = opts.userId ? { ...LEDGER_CHANGES, userId: opts.userId } : LEDGER_CHANGES;
+  const [logs, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (opts.page - 1) * opts.pageSize,
+      take: opts.pageSize,
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+
+  // Link only to deliveries/purchases that still exist.
+  const parentIds = [...new Set(logs.map((l) => l.parentId).filter((id): id is string => !!id))];
+  const [deliveries, purchases] = await Promise.all([
+    prisma.delivery.findMany({ where: { id: { in: parentIds } }, select: { id: true } }),
+    prisma.purchase.findMany({ where: { id: { in: parentIds } }, select: { id: true } }),
+  ]);
+  const liveDeliveries = new Set(deliveries.map((d) => d.id));
+  const livePurchases = new Set(purchases.map((p) => p.id));
+
+  const hrefFor = (l: (typeof logs)[number]): string | null => {
+    if (l.parentId && liveDeliveries.has(l.parentId)) return `/ledger/sales/${l.parentId}`;
+    if (l.parentId && livePurchases.has(l.parentId)) return `/ledger/buying/${l.parentId}`;
+    if (l.entity === 'Customer') return '/ledger/sales/clients';
+    if (l.entity === 'Farmer') return '/ledger/buying/farmers';
+    if (l.entity === 'LedgerEntry' && l.action.endsWith('.update')) return '/ledger/expenses';
+    return null;
+  };
+
+  return { rows: logs.map((l) => ({ ...toChangeRow(l), href: hrefFor(l) })), total };
 }
