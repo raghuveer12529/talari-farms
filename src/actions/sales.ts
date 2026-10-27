@@ -51,12 +51,6 @@ export async function setClientRate(input: ClientRateInput): Promise<LedgerResul
 
   const res = await service.setClientRate(prisma, w.actor, parsed.data);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'sales.rate.set',
-    entity: 'Customer',
-    entityId: parsed.data.customerId,
-    summary: `Set client price ${formatRupees(parsed.data.rate)} per ${parsed.data.priceUnit === 'KG' ? 'kg' : 'piece'}`,
-  });
   revalidateSales();
   return { ok: true };
 }
@@ -112,12 +106,6 @@ export async function updateDelivery(id: string, input: DeliveryInput): Promise<
 
   const res = await service.updateDelivery(prisma, w.actor, id, parsed.data);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'sales.delivery.update',
-    entity: 'Delivery',
-    entityId: id,
-    summary: `Updated delivery ${parsed.data.product} ${formatRupees(parsed.data.amount)}`,
-  });
   revalidateSales();
   return { ok: true };
 }
@@ -127,7 +115,6 @@ export async function deleteDelivery(id: string): Promise<LedgerResult> {
   if (!w.ok) return w;
   const res = await service.deleteDelivery(prisma, w.actor, id);
   if (!res.ok) return res;
-  await logAudit({ action: 'sales.delivery.delete', entity: 'Delivery', entityId: id, summary: 'Deleted delivery' });
   revalidateSales();
   return { ok: true };
 }
@@ -158,12 +145,6 @@ export async function deletePaymentReceived(paymentId: string): Promise<LedgerRe
   if (!w.ok) return w;
   const res = await service.deletePaymentReceived(prisma, w.actor, paymentId);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'sales.payment.delete',
-    entity: 'DeliveryPayment',
-    entityId: paymentId,
-    summary: 'Deleted payment received',
-  });
   revalidateSales();
   return { ok: true };
 }

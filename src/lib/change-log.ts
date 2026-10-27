@@ -75,6 +75,7 @@ export function snapshotOf(row: Record<string, unknown>, fields: FieldSpec[]): S
 }
 
 export const DELIVERY_FIELDS: FieldSpec[] = [
+  { key: 'client', label: 'Client', kind: 'text' },
   { key: 'date', label: 'Date', kind: 'date' },
   { key: 'product', label: 'Product', kind: 'category' },
   { key: 'acceptedQty', label: 'Quantity', kind: 'qty' },
@@ -85,6 +86,7 @@ export const DELIVERY_FIELDS: FieldSpec[] = [
 ];
 
 export const PURCHASE_FIELDS: FieldSpec[] = [
+  { key: 'farmer', label: 'Farmer', kind: 'text' },
   { key: 'date', label: 'Date', kind: 'date' },
   { key: 'acceptedQty', label: 'Quantity', kind: 'qty' },
   { key: 'rejectedQty', label: 'Rejected', kind: 'qty' },

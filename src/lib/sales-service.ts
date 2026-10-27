@@ -1,7 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import type { prisma } from '@/lib/prisma';
 import type { LedgerResult } from '@/lib/ledger-auth';
-import { assertLedgerWriter } from '@/lib/ledger-auth';
+import { assertLedgerWriter, canModifyEntry } from '@/lib/ledger-auth';
+import { CLIENT_RATE_FIELDS, DELIVERY_FIELDS, PAYMENT_FIELDS, snapshotOf } from '@/lib/change-log';
+import { recordChange, recordEdit } from '@/lib/change-record';
 import { getFarmFundsTotals, incomeDeletionOverdraws, lockFarmFunds, TX_OPTIONS } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
 import {
@@ -10,6 +12,7 @@ import {
   checkTradeEdit,
   exceedsBalance,
   formatRupees,
+  noteDate,
   paymentNote,
 } from '@/lib/trade';
 import type { ClientInput, ClientRateInput, DeliveryInput, PaymentReceivedInput } from '@/lib/trade-schemas';
@@ -19,10 +22,6 @@ export type Actor = { id: string; role: string };
 type Result = Promise<LedgerResult & { id?: string }>;
 
 const NO_PERMISSION = 'You do not have permission to do this.';
-
-function canModify(actor: Actor, recordedById: string | null): boolean {
-  return actor.role === 'ADMIN' || recordedById === actor.id;
-}
 
 /** Row lock on a delivery so payments/edits/deletes on it run one at a time. */
 async function lockDelivery(tx: Prisma.TransactionClient, id: string): Promise<void> {
@@ -39,15 +38,27 @@ async function paidFor(tx: Prisma.TransactionClient, deliveryId: string): Promis
 
 export async function setClientRate(db: Db, actor: Actor, input: ClientRateInput): Result {
   if (actor.role !== 'ADMIN') return { ok: false, error: 'Only an admin can set client prices.' };
-  const customer = await db.customer.findUnique({
-    where: { id: input.customerId },
-  });
-  if (!customer) return { ok: false, error: 'Client not found.' };
-  await db.customer.update({
-    where: { id: input.customerId },
-    data: { priceUnit: input.priceUnit, rate: input.rate },
-  });
-  return { ok: true, id: input.customerId };
+  return db.$transaction(async (tx) => {
+    const customer = await tx.customer.findUnique({
+      where: { id: input.customerId },
+    });
+    if (!customer) return { ok: false as const, error: 'Client not found.' };
+    await tx.customer.update({
+      where: { id: input.customerId },
+      data: { priceUnit: input.priceUnit, rate: input.rate },
+    });
+    await recordEdit(tx, actor, {
+      action: 'sales.rate.set',
+      entity: 'Customer',
+      entityId: customer.id,
+      parentId: null,
+      summary: `Changed rate · ${customer.companyName}`,
+      before: { unit: customer.priceUnit, rate: customer.rate },
+      after: { unit: input.priceUnit, rate: input.rate },
+      fields: CLIENT_RATE_FIELDS,
+    });
+    return { ok: true as const, id: input.customerId };
+  }, TX_OPTIONS);
 }
 
 export async function createClient(db: Db, actor: Actor, input: ClientInput): Result {
@@ -101,9 +112,9 @@ export async function updateDelivery(db: Db, actor: Actor, id: string, input: De
   if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
     await lockDelivery(tx, id);
-    const delivery = await tx.delivery.findUnique({ where: { id } });
+    const delivery = await tx.delivery.findUnique({ where: { id }, include: { customer: true } });
     if (!delivery) return { ok: false as const, error: 'Delivery not found.' };
-    if (!canModify(actor, delivery.recordedById)) {
+    if (!canModifyEntry(actor, delivery)) {
       return {
         ok: false as const,
         error: 'You can only edit deliveries you recorded.',
@@ -127,6 +138,12 @@ export async function updateDelivery(db: Db, actor: Actor, id: string, input: De
     );
     if (problem) return { ok: false as const, error: problem };
 
+    const customer =
+      input.customerId === delivery.customerId
+        ? delivery.customer
+        : await tx.customer.findUnique({ where: { id: input.customerId } });
+    if (!customer) return { ok: false as const, error: 'Client not found.' };
+
     let unit = null as 'KG' | 'PIECE' | null;
     let rate: number | null = null;
     if (input.product === 'FRUIT_SALES') {
@@ -134,10 +151,6 @@ export async function updateDelivery(db: Db, actor: Actor, id: string, input: De
         unit = delivery.unit;
         rate = toNum(delivery.rate);
       } else {
-        const customer = await tx.customer.findUnique({
-          where: { id: input.customerId },
-        });
-        if (!customer) return { ok: false as const, error: 'Client not found.' };
         if (!customer.priceUnit || customer.rate == null) {
           return {
             ok: false as const,
@@ -163,6 +176,16 @@ export async function updateDelivery(db: Db, actor: Actor, id: string, input: De
         notes: input.notes,
       },
     });
+    await recordEdit(tx, actor, {
+      action: 'sales.delivery.update',
+      entity: 'Delivery',
+      entityId: id,
+      parentId: id,
+      summary: `Edited delivery · ${customer.companyName}, ${noteDate(input.date)}`,
+      before: { ...delivery, client: delivery.customer.companyName },
+      after: { ...input, client: customer.companyName, unit, rate },
+      fields: DELIVERY_FIELDS,
+    });
     return { ok: true as const, id };
   }, TX_OPTIONS);
 }
@@ -171,9 +194,9 @@ export async function deleteDelivery(db: Db, actor: Actor, id: string): Result {
   if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
     await lockDelivery(tx, id);
-    const delivery = await tx.delivery.findUnique({ where: { id } });
+    const delivery = await tx.delivery.findUnique({ where: { id }, include: { customer: true } });
     if (!delivery) return { ok: false as const, error: 'Delivery not found.' };
-    if (!canModify(actor, delivery.recordedById)) {
+    if (!canModifyEntry(actor, delivery)) {
       return {
         ok: false as const,
         error: 'You can only delete deliveries you recorded.',
@@ -182,6 +205,14 @@ export async function deleteDelivery(db: Db, actor: Actor, id: string): Result {
     const count = await tx.deliveryPayment.count({ where: { deliveryId: id } });
     const problem = checkTradeDelete(count);
     if (problem) return { ok: false as const, error: problem };
+    await recordChange(tx, actor, {
+      action: 'sales.delivery.delete',
+      entity: 'Delivery',
+      entityId: id,
+      parentId: id,
+      summary: `Deleted delivery · ${delivery.customer.companyName}, ${noteDate(delivery.date)}`,
+      snapshot: snapshotOf({ ...delivery, client: delivery.customer.companyName }, DELIVERY_FIELDS),
+    });
     await tx.delivery.delete({ where: { id } });
     return { ok: true as const, id };
   }, TX_OPTIONS);
@@ -250,9 +281,10 @@ export async function deletePaymentReceived(db: Db, actor: Actor, paymentId: str
     await lockDelivery(tx, peek.deliveryId);
     const payment = await tx.deliveryPayment.findUnique({
       where: { id: paymentId },
+      include: { delivery: { include: { customer: true } } },
     });
     if (!payment) return { ok: false as const, error: 'Payment not found.' };
-    if (!canModify(actor, payment.recordedById)) {
+    if (!canModifyEntry(actor, payment)) {
       return {
         ok: false as const,
         error: 'You can only delete payments you recorded.',
@@ -268,6 +300,14 @@ export async function deletePaymentReceived(db: Db, actor: Actor, paymentId: str
       };
     }
 
+    await recordChange(tx, actor, {
+      action: 'sales.payment.delete',
+      entity: 'DeliveryPayment',
+      entityId: paymentId,
+      parentId: payment.deliveryId,
+      summary: `Deleted payment · ${payment.delivery.customer.companyName}, delivery on ${noteDate(payment.delivery.date)}`,
+      snapshot: snapshotOf(payment, PAYMENT_FIELDS),
+    });
     await tx.deliveryPayment.delete({ where: { id: paymentId } });
     await tx.ledgerEntry.delete({ where: { id: payment.ledgerEntryId } });
     return { ok: true as const, id: paymentId };
