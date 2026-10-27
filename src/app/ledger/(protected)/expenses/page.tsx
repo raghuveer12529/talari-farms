@@ -6,7 +6,7 @@ import { deleteLedgerEntry } from '@/actions/ledger';
 import { toPlainAmount } from '@/lib/serialize';
 import { FUND_SOURCE_STYLES } from '@/lib/ledger-schemas';
 import { categoryLabel, sourceLabel } from '@/lib/ledger-labels';
-import { canDeleteEntry } from '@/lib/ledger-auth';
+import { canModifyEntry } from '@/lib/ledger-auth';
 import { formatDate } from '@/lib/format';
 import Money from '@/components/ledger/Money';
 import PageHeader from '@/components/ledger/PageHeader';
@@ -36,7 +36,7 @@ export default async function ExpensesPage() {
   const paidByPartners = sum(entries.filter((e) => e.source === 'OWN_POCKET'));
   const fromFarmMoney = sum(entries.filter((e) => e.source === 'FARM_INCOME'));
 
-  const canDelete = (e: (typeof entries)[number]) => canDeleteEntry({ id: session!.user.id, role }, e);
+  const canDelete = (e: (typeof entries)[number]) => canModifyEntry({ id: session!.user.id, role }, e);
   const deleteAction = (id: string) => async () => {
     'use server';
     return deleteLedgerEntry(id);

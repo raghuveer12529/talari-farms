@@ -13,7 +13,7 @@ import {
   todayIST,
   type PayState,
 } from '@/lib/trade';
-import { canDeleteEntry } from '@/lib/ledger-auth';
+import { canModifyEntry } from '@/lib/ledger-auth';
 import { categoryLabel } from '@/lib/ledger-labels';
 import { formatDate } from '@/lib/format';
 import { deleteLedgerEntry } from '@/actions/ledger';
@@ -246,7 +246,7 @@ export default async function SalesPage({
                   </p>
                   {e.notes && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.notes}</p>}
                 </div>
-                {canDeleteEntry(user, e) && (
+                {canModifyEntry(user, e) && (
                   <div className="shrink-0 pt-0.5 text-right">
                     <DeleteButton label="entry" action={deleteAction(e.id)} />
                   </div>

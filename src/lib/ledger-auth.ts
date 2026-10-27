@@ -17,14 +17,14 @@ export function firstError(error: ZodError): string {
 }
 
 /**
- * Who may delete a ledger entry: an admin, the partner the money is credited
- * to, or the partner who recorded it (so a typo can be undone by whoever made
- * it). Legacy rows have no recorder and fall back to the credited partner.
+ * Who may edit or delete an entry: an admin, or the partner who recorded it.
+ * One partner can never change another partner's entry. Legacy ledger rows
+ * have no recorder and belong to the credited partner.
  */
-export function canDeleteEntry(
+export function canModifyEntry(
   user: { id: string; role?: string },
-  entry: { partnerId: string; recordedById: string | null },
+  entry: { recordedById: string | null; partnerId?: string | null },
 ): boolean {
   if (user.role === 'ADMIN') return true;
-  return entry.partnerId === user.id || entry.recordedById === user.id;
+  return (entry.recordedById ?? entry.partnerId) === user.id;
 }

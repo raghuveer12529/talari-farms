@@ -5,7 +5,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { logAudit } from '@/lib/audit';
 import { ledgerEntrySchema } from '@/lib/ledger-schemas';
-import { assertLedgerWriter, canDeleteEntry, type LedgerResult, firstError } from '@/lib/ledger-auth';
+import { assertLedgerWriter, canModifyEntry, type LedgerResult, firstError } from '@/lib/ledger-auth';
 import {
   getFarmFundsTotals,
   farmFundsAvailable,
@@ -115,8 +115,8 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
   const entry = await prisma.ledgerEntry.findUnique({ where: { id } });
   if (!entry) throw new Error('Entry not found');
 
-  if (!canDeleteEntry({ id: session.user.id, role: session.user.role }, entry)) {
-    return { ok: false, error: 'You can only delete entries you paid for or recorded.' };
+  if (!canModifyEntry({ id: session.user.id, role: session.user.role }, entry)) {
+    return { ok: false, error: 'You can only change entries you recorded.' };
   }
 
   const linked = await prisma.ledgerEntry.findUnique({

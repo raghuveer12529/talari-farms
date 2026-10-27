@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canDeleteEntry, assertLedgerWriter } from '@/lib/ledger-auth';
+import { canModifyEntry, assertLedgerWriter } from '@/lib/ledger-auth';
 
 const ADMIN = { id: 'u-admin', role: 'ADMIN' };
 const SURESH = { id: 'u-suresh', role: 'PARTNER' };
@@ -11,29 +11,33 @@ const onBehalf = { partnerId: SURESH.id, recordedById: MAHESH.id };
 // An ordinary entry someone made for themselves (legacy rows have no recorder).
 const selfMade = { partnerId: SURESH.id, recordedById: null };
 
-describe('canDeleteEntry', () => {
-  it('lets the partner the money is credited to delete it', () => {
-    expect(canDeleteEntry(SURESH, onBehalf)).toBe(true);
+describe('canModifyEntry', () => {
+  it('lets the partner who recorded it change it', () => {
+    expect(canModifyEntry(MAHESH, onBehalf)).toBe(true);
   });
 
-  it('lets the partner who recorded it delete it', () => {
-    expect(canDeleteEntry(MAHESH, onBehalf)).toBe(true);
+  it('does not let the partner the money is credited to change an entry someone else recorded', () => {
+    expect(canModifyEntry(SURESH, onBehalf)).toBe(false);
   });
 
-  it('does not let an uninvolved partner delete it', () => {
-    expect(canDeleteEntry(RAGHU, onBehalf)).toBe(false);
+  it('does not let an uninvolved partner change it', () => {
+    expect(canModifyEntry(RAGHU, onBehalf)).toBe(false);
   });
 
-  it('lets an admin delete anything', () => {
-    expect(canDeleteEntry(ADMIN, onBehalf)).toBe(true);
+  it('lets an admin change anything', () => {
+    expect(canModifyEntry(ADMIN, onBehalf)).toBe(true);
   });
 
-  it('lets the owner delete a legacy entry with no recorder', () => {
-    expect(canDeleteEntry(SURESH, selfMade)).toBe(true);
+  it('treats the credited partner as owner of a legacy entry with no recorder', () => {
+    expect(canModifyEntry(SURESH, selfMade)).toBe(true);
   });
 
-  it('does not let a bystander delete a legacy entry', () => {
-    expect(canDeleteEntry(MAHESH, selfMade)).toBe(false);
+  it('does not let a bystander change a legacy entry', () => {
+    expect(canModifyEntry(MAHESH, selfMade)).toBe(false);
+  });
+
+  it('works for trade rows that only carry a recorder', () => {
+    expect(canModifyEntry(SURESH, { recordedById: SURESH.id })).toBe(true);
   });
 });
 

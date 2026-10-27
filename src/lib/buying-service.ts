@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { prisma } from '@/lib/prisma';
 import type { LedgerResult } from '@/lib/ledger-auth';
-import { assertLedgerWriter, canDeleteEntry } from '@/lib/ledger-auth';
+import { assertLedgerWriter, canModifyEntry } from '@/lib/ledger-auth';
 import { FARMER_PAYMENT_CATEGORY } from '@/lib/ledger-schemas';
 import { exceedsPool, farmFundsAvailable, getFarmFundsTotals, lockFarmFunds, TX_OPTIONS } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
@@ -257,11 +257,8 @@ export async function deletePaymentMade(db: Db, actor: Actor, paymentId: string)
       include: { ledgerEntry: true },
     });
     if (!payment) return { ok: false as const, error: 'Payment not found.' };
-    if (
-      !canModify(actor, payment.recordedById) &&
-      !canDeleteEntry(actor, payment.ledgerEntry)
-    ) {
-      return { ok: false as const, error: 'You can only delete payments you recorded or made.' };
+    if (!canModifyEntry(actor, payment)) {
+      return { ok: false as const, error: 'You can only change payments you recorded.' };
     }
 
     await tx.purchasePayment.delete({ where: { id: paymentId } });
