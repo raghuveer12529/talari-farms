@@ -27,10 +27,19 @@ export function formatNumber(n: number | null | undefined, maxFractionDigits = 2
   );
 }
 
+const DATE_PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** "5 Sep 2026", in India time whatever the server runs in — the one date style used across the app. */
 export function formatDate(date: Date | string | null | undefined): string {
   if (!date) return '—';
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const p = Object.fromEntries(DATE_PARTS.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}`;
 }
 
 export function formatDateTime(date: Date | string | null | undefined): string {
