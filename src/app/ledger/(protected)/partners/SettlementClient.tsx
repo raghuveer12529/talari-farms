@@ -122,7 +122,7 @@ export default function SettlementClient({ entries, partners }: Props) {
         <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingDown size={14} className="text-blue-600" />
-            <span className="text-xs font-semibold text-muted-foreground">Paid by partners</span>
+            <span className="text-xs font-semibold text-muted-foreground">Paid by partners · all spending</span>
           </div>
           <Money value={stats.totalOwnPocket} className="font-display text-xl font-bold text-blue-600" />
           <p className="text-[11px] text-muted-foreground mt-1">{fmt(stats.equalShare)} equal share</p>
@@ -131,7 +131,7 @@ export default function SettlementClient({ entries, partners }: Props) {
         <div className="glass-card rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-2">
             <Landmark size={14} className="text-primary" />
-            <span className="text-xs font-semibold text-muted-foreground">Spent from farm money</span>
+            <span className="text-xs font-semibold text-muted-foreground">Spent from farm money · all spending</span>
           </div>
           <Money value={stats.totalFarmIncomeSpent} className="font-display text-xl font-bold text-primary" />
           <p className="text-[11px] text-muted-foreground mt-1">
@@ -140,6 +140,9 @@ export default function SettlementClient({ entries, partners }: Props) {
         </div>
 
       </div>
+      <p className="-mt-3 text-xs text-muted-foreground">
+        All spending = expenses plus payments to farmers, so these are higher than the totals on Expenses.
+      </p>
 
       {/* Per-partner settlement */}
       <div className="space-y-4">
