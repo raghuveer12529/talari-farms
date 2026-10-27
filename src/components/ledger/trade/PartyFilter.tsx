@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
 
 /** Dropdown that narrows a trade list to one client/farmer via a query param, keeping the other params. */
 export default function PartyFilter({
@@ -26,19 +27,23 @@ export default function PartyFilter({
     router.push(s ? `${basePath}?${s}` : basePath);
   }
 
+  // Same pill look as the status filters and the Home "Farm" picker.
   return (
-    <select
-      aria-label={allLabel}
-      value={value}
-      onChange={(e) => change(e.target.value)}
-      className={`h-9 min-w-0 flex-1 rounded-full sm:w-60 sm:flex-none border px-4 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-        value ? 'border-primary/60 bg-primary/10 text-foreground' : 'border-border/50 bg-transparent text-muted-foreground'
-      }`}
-    >
-      <option value="">{allLabel}</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>{o.label}</option>
-      ))}
-    </select>
+    <label className="relative block min-w-0 flex-1 sm:w-60 sm:flex-none">
+      <span className="sr-only">{allLabel}</span>
+      <select
+        value={value}
+        onChange={(e) => change(e.target.value)}
+        className={`h-9 w-full appearance-none truncate rounded-full border pl-4 pr-9 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+          value ? 'border-primary/60 bg-primary/10 text-foreground' : 'border-border/50 bg-muted text-foreground'
+        }`}
+      >
+        <option value="">{allLabel}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>{o.label}</option>
+        ))}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+    </label>
   );
 }
