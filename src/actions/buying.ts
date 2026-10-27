@@ -67,12 +67,6 @@ export async function updateFarmer(id: string, input: FarmerInput): Promise<Ledg
 
   const res = await service.updateFarmer(prisma, w.actor, id, parsed.data);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'buying.farmer.update',
-    entity: 'Farmer',
-    entityId: id,
-    summary: `Updated farmer ${parsed.data.name}`,
-  });
   revalidateBuying();
   return { ok: true };
 }
@@ -82,7 +76,6 @@ export async function deleteFarmer(id: string): Promise<LedgerResult> {
   if (!w.ok) return w;
   const res = await service.deleteFarmer(prisma, w.actor, id);
   if (!res.ok) return res;
-  await logAudit({ action: 'buying.farmer.delete', entity: 'Farmer', entityId: id, summary: 'Deleted farmer' });
   revalidateBuying();
   return { ok: true };
 }
@@ -117,12 +110,6 @@ export async function updatePurchase(id: string, input: PurchaseInput): Promise<
 
   const res = await service.updatePurchase(prisma, w.actor, id, parsed.data);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'buying.purchase.update',
-    entity: 'Purchase',
-    entityId: id,
-    summary: `Updated purchase ${formatRupees(parsed.data.amount)}`,
-  });
   revalidateBuying();
   return { ok: true };
 }
@@ -132,7 +119,6 @@ export async function deletePurchase(id: string): Promise<LedgerResult> {
   if (!w.ok) return w;
   const res = await service.deletePurchase(prisma, w.actor, id);
   if (!res.ok) return res;
-  await logAudit({ action: 'buying.purchase.delete', entity: 'Purchase', entityId: id, summary: 'Deleted purchase' });
   revalidateBuying();
   return { ok: true };
 }
@@ -160,12 +146,6 @@ export async function deletePaymentMade(paymentId: string): Promise<LedgerResult
   if (!w.ok) return w;
   const res = await service.deletePaymentMade(prisma, w.actor, paymentId);
   if (!res.ok) return res;
-  await logAudit({
-    action: 'buying.payment.delete',
-    entity: 'PurchasePayment',
-    entityId: paymentId,
-    summary: 'Deleted payment made',
-  });
   revalidateBuying();
   return { ok: true };
 }

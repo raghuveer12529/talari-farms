@@ -3,6 +3,8 @@ import type { prisma } from '@/lib/prisma';
 import type { LedgerResult } from '@/lib/ledger-auth';
 import { assertLedgerWriter, canModifyEntry } from '@/lib/ledger-auth';
 import { FARMER_PAYMENT_CATEGORY } from '@/lib/ledger-schemas';
+import { FARMER_FIELDS, PAYMENT_FIELDS, PURCHASE_FIELDS, snapshotOf } from '@/lib/change-log';
+import { recordChange, recordEdit } from '@/lib/change-record';
 import { exceedsPool, farmFundsAvailable, getFarmFundsTotals, lockFarmFunds, TX_OPTIONS } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
 import {
@@ -12,6 +14,7 @@ import {
   exceedsBalance,
   farmerPaymentNote,
   formatRupees,
+  noteDate,
 } from '@/lib/trade';
 import type { FarmerInput, PaymentMadeInput, PurchaseInput } from '@/lib/trade-schemas';
 
@@ -21,10 +24,6 @@ type Result = Promise<LedgerResult & { id?: string }>;
 
 const NO_PERMISSION = 'You do not have permission to do this.';
 const ADMIN_ONLY = 'Only an admin can manage farmers.';
-
-function canModify(actor: Actor, recordedById: string | null): boolean {
-  return actor.role === 'ADMIN' || recordedById === actor.id;
-}
 
 /** Row lock on a purchase so payments/edits/deletes on it run one at a time. */
 async function lockPurchase(tx: Prisma.TransactionClient, id: string): Promise<void> {
@@ -57,21 +56,33 @@ export async function createFarmer(db: Db, actor: Actor, input: FarmerInput): Re
 
 export async function updateFarmer(db: Db, actor: Actor, id: string, input: FarmerInput): Result {
   if (actor.role !== 'ADMIN') return { ok: false, error: ADMIN_ONLY };
-  const farmer = await db.farmer.findUnique({ where: { id } });
-  if (!farmer) return { ok: false, error: 'Farmer not found.' };
-  const clash = await db.farmer.findUnique({ where: { name: input.name } });
-  if (clash && clash.id !== id) return { ok: false, error: 'A farmer with this name already exists.' };
-  await db.farmer.update({
-    where: { id },
-    data: {
-      name: input.name,
-      phone: input.phone,
-      notes: input.notes,
-      priceUnit: input.priceUnit,
-      rate: input.rate,
-    },
-  });
-  return { ok: true, id };
+  return db.$transaction(async (tx) => {
+    const farmer = await tx.farmer.findUnique({ where: { id } });
+    if (!farmer) return { ok: false as const, error: 'Farmer not found.' };
+    const clash = await tx.farmer.findUnique({ where: { name: input.name } });
+    if (clash && clash.id !== id) return { ok: false as const, error: 'A farmer with this name already exists.' };
+    await tx.farmer.update({
+      where: { id },
+      data: {
+        name: input.name,
+        phone: input.phone,
+        notes: input.notes,
+        priceUnit: input.priceUnit,
+        rate: input.rate,
+      },
+    });
+    await recordEdit(tx, actor, {
+      action: 'buying.farmer.update',
+      entity: 'Farmer',
+      entityId: id,
+      parentId: null,
+      summary: `Edited farmer · ${input.name}`,
+      before: { ...farmer, unit: farmer.priceUnit },
+      after: { ...input, unit: input.priceUnit },
+      fields: FARMER_FIELDS,
+    });
+    return { ok: true as const, id };
+  }, TX_OPTIONS);
 }
 
 export async function deleteFarmer(db: Db, actor: Actor, id: string): Result {
@@ -81,7 +92,17 @@ export async function deleteFarmer(db: Db, actor: Actor, id: string): Result {
   const count = await db.purchase.count({ where: { farmerId: id } });
   if (count > 0) return { ok: false, error: "This farmer has purchases, so they can't be deleted." };
   try {
-    await db.farmer.delete({ where: { id } });
+    await db.$transaction(async (tx) => {
+      await recordChange(tx, actor, {
+        action: 'buying.farmer.delete',
+        entity: 'Farmer',
+        entityId: id,
+        parentId: null,
+        summary: `Deleted farmer · ${farmer.name}`,
+        snapshot: snapshotOf({ ...farmer, unit: farmer.priceUnit }, FARMER_FIELDS),
+      });
+      await tx.farmer.delete({ where: { id } });
+    }, TX_OPTIONS);
   } catch {
     // A purchase slipped in after the count; the RESTRICT foreign key refused the delete.
     return { ok: false, error: "This farmer has purchases, so they can't be deleted." };
@@ -114,9 +135,9 @@ export async function updatePurchase(db: Db, actor: Actor, id: string, input: Pu
   if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
     await lockPurchase(tx, id);
-    const purchase = await tx.purchase.findUnique({ where: { id } });
+    const purchase = await tx.purchase.findUnique({ where: { id }, include: { farmer: true } });
     if (!purchase) return { ok: false as const, error: 'Purchase not found.' };
-    if (!canModify(actor, purchase.recordedById)) {
+    if (!canModifyEntry(actor, purchase)) {
       return { ok: false as const, error: 'You can only edit purchases you recorded.' };
     }
 
@@ -128,13 +149,15 @@ export async function updatePurchase(db: Db, actor: Actor, id: string, input: Pu
     );
     if (problem) return { ok: false as const, error: problem };
 
+    let farmer = purchase.farmer;
     let unit = purchase.unit;
     let rate = toNum(purchase.rate);
     if (input.farmerId !== purchase.farmerId) {
-      const farmer = await tx.farmer.findUnique({ where: { id: input.farmerId } });
-      if (!farmer) return { ok: false as const, error: 'Farmer not found.' };
-      unit = farmer.priceUnit;
-      rate = toNum(farmer.rate);
+      const picked = await tx.farmer.findUnique({ where: { id: input.farmerId } });
+      if (!picked) return { ok: false as const, error: 'Farmer not found.' };
+      farmer = picked;
+      unit = picked.priceUnit;
+      rate = toNum(picked.rate);
     }
 
     await tx.purchase.update({
@@ -150,6 +173,16 @@ export async function updatePurchase(db: Db, actor: Actor, id: string, input: Pu
         notes: input.notes,
       },
     });
+    await recordEdit(tx, actor, {
+      action: 'buying.purchase.update',
+      entity: 'Purchase',
+      entityId: id,
+      parentId: id,
+      summary: `Edited purchase · ${farmer.name}, ${noteDate(input.date)}`,
+      before: { ...purchase, farmer: purchase.farmer.name },
+      after: { ...input, farmer: farmer.name, unit, rate },
+      fields: PURCHASE_FIELDS,
+    });
     return { ok: true as const, id };
   }, TX_OPTIONS);
 }
@@ -158,14 +191,22 @@ export async function deletePurchase(db: Db, actor: Actor, id: string): Result {
   if (!assertLedgerWriter(actor.role)) return { ok: false, error: NO_PERMISSION };
   return db.$transaction(async (tx) => {
     await lockPurchase(tx, id);
-    const purchase = await tx.purchase.findUnique({ where: { id } });
+    const purchase = await tx.purchase.findUnique({ where: { id }, include: { farmer: true } });
     if (!purchase) return { ok: false as const, error: 'Purchase not found.' };
-    if (!canModify(actor, purchase.recordedById)) {
+    if (!canModifyEntry(actor, purchase)) {
       return { ok: false as const, error: 'You can only delete purchases you recorded.' };
     }
     const count = await tx.purchasePayment.count({ where: { purchaseId: id } });
     const problem = checkTradeDelete(count);
     if (problem) return { ok: false as const, error: problem };
+    await recordChange(tx, actor, {
+      action: 'buying.purchase.delete',
+      entity: 'Purchase',
+      entityId: id,
+      parentId: id,
+      summary: `Deleted purchase · ${purchase.farmer.name}, ${noteDate(purchase.date)}`,
+      snapshot: snapshotOf({ ...purchase, farmer: purchase.farmer.name }, PURCHASE_FIELDS),
+    });
     await tx.purchase.delete({ where: { id } });
     return { ok: true as const, id };
   }, TX_OPTIONS);
@@ -254,13 +295,21 @@ export async function deletePaymentMade(db: Db, actor: Actor, paymentId: string)
     await lockPurchase(tx, peek.purchaseId);
     const payment = await tx.purchasePayment.findUnique({
       where: { id: paymentId },
-      include: { ledgerEntry: true },
+      include: { ledgerEntry: true, purchase: { include: { farmer: true } } },
     });
     if (!payment) return { ok: false as const, error: 'Payment not found.' };
     if (!canModifyEntry(actor, payment)) {
       return { ok: false as const, error: 'You can only change payments you recorded.' };
     }
 
+    await recordChange(tx, actor, {
+      action: 'buying.payment.delete',
+      entity: 'PurchasePayment',
+      entityId: paymentId,
+      parentId: payment.purchaseId,
+      summary: `Deleted payment · ${payment.purchase.farmer.name}, purchase on ${noteDate(payment.purchase.date)}`,
+      snapshot: snapshotOf(payment, PAYMENT_FIELDS),
+    });
     await tx.purchasePayment.delete({ where: { id: paymentId } });
     await tx.ledgerEntry.delete({ where: { id: payment.ledgerEntryId } });
     return { ok: true as const, id: paymentId };
