@@ -36,7 +36,22 @@ export default async function ExpensesPage() {
   const paidByPartners = sum(entries.filter((e) => e.source === 'OWN_POCKET'));
   const fromFarmMoney = sum(entries.filter((e) => e.source === 'FARM_INCOME'));
 
-  const canDelete = (e: (typeof entries)[number]) => canModifyEntry({ id: session!.user.id, role }, e);
+  const canChange = (e: (typeof entries)[number]) => canModifyEntry({ id: session!.user.id, role }, e);
+  const editForm = (e: (typeof entries)[number]) => (
+    <EntryForm
+      partners={partners}
+      currentUserId={session!.user.id}
+      entry={{
+        id: e.id,
+        amount: e.amount,
+        category: e.category,
+        date: e.date.toISOString().split('T')[0],
+        source: e.source,
+        notes: e.notes,
+        partnerId: e.partnerId,
+      }}
+    />
+  );
   const deleteAction = (id: string) => async () => {
     'use server';
     return deleteLedgerEntry(id);
@@ -87,8 +102,9 @@ export default async function ExpensesPage() {
                     <p className="text-[11px] text-muted-foreground mt-0.5">entered by {e.recordedBy?.name ?? 'another partner'}</p>
                   )}
                 </div>
-                {canDelete(e) && (
-                  <div className="shrink-0 pt-0.5 text-right">
+                {canChange(e) && (
+                  <div className="shrink-0 pt-0.5 flex flex-col items-end gap-1.5">
+                    {editForm(e)}
                     <DeleteButton label="entry" action={deleteAction(e.id)} />
                   </div>
                 )}
@@ -139,7 +155,12 @@ export default async function ExpensesPage() {
                         <Money value={-e.amount} sign className="font-bold text-red-500" />
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        {canDelete(e) && <DeleteButton label="entry" action={deleteAction(e.id)} />}
+                        {canChange(e) && (
+                          <div className="flex items-center justify-end gap-3">
+                            {editForm(e)}
+                            <DeleteButton label="entry" action={deleteAction(e.id)} />
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

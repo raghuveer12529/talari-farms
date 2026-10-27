@@ -15,6 +15,10 @@ import {
   TX_OPTIONS,
 } from '@/lib/ledger-pools';
 import { toNum } from '@/lib/serialize';
+import { ENTRY_FIELDS, snapshotOf } from '@/lib/change-log';
+import { recordChange, recordEdit } from '@/lib/change-record';
+import { categoryLabel } from '@/lib/ledger-labels';
+import { noteDate } from '@/lib/trade';
 
 function formatRupees(n: number): string {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(n);
@@ -112,10 +116,11 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
   const session = await auth();
   if (!session?.user?.id) throw new Error('Unauthorized');
 
-  const entry = await prisma.ledgerEntry.findUnique({ where: { id } });
+  const entry = await prisma.ledgerEntry.findUnique({ where: { id }, include: { partner: { select: { name: true } } } });
   if (!entry) throw new Error('Entry not found');
 
-  if (!canModifyEntry({ id: session.user.id, role: session.user.role }, entry)) {
+  const actor = { id: session.user.id, role: session.user.role as string };
+  if (!canModifyEntry(actor, entry)) {
     return { ok: false, error: 'You can only change entries you recorded.' };
   }
 
@@ -142,17 +147,107 @@ export async function deleteLedgerEntry(id: string): Promise<LedgerResult> {
         };
       }
     }
+    await recordChange(tx, actor, {
+      action: 'ledger.entry.delete',
+      entity: 'LedgerEntry',
+      entityId: id,
+      parentId: null,
+      summary: `Deleted ${entry.type === 'INCOME' ? 'income' : 'expense'} · ${categoryLabel(entry.category)}, ${noteDate(entry.date)}`,
+      snapshot: snapshotOf({ ...entry, paidBy: entry.partner.name }, ENTRY_FIELDS),
+    });
     await tx.ledgerEntry.delete({ where: { id } });
     return { ok: true as const };
   }, TX_OPTIONS);
   if (!outcome.ok) return outcome;
 
-  await logAudit({
-    action: 'ledger.entry.delete',
-    entity: 'LedgerEntry',
-    entityId: id,
-    summary: `Deleted ${entry.type === 'INCOME' ? 'income' : 'expenditure'} ₹${entry.amount.toFixed(2)} — ${entry.category}`,
+  revalidateLedger();
+  return { ok: true };
+}
+
+export async function updateLedgerEntry(id: string, formData: FormData): Promise<LedgerResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: 'Unauthorized' };
+  if (!assertLedgerWriter(session.user.role)) {
+    return { ok: false, error: 'You do not have permission to change ledger entries.' };
+  }
+  const actor = { id: session.user.id, role: session.user.role as string };
+
+  const parsed = ledgerEntrySchema.safeParse({
+    type: formData.get('type'),
+    amount: formData.get('amount'),
+    category: formData.get('category'),
+    date: formData.get('date'),
+    source: formData.get('source') || null,
+    notes: formData.get('notes'),
+    paidById: formData.get('paidById'),
   });
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const d = parsed.data;
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    const entry = await tx.ledgerEntry.findUnique({
+      where: { id },
+      include: {
+        partner: { select: { name: true } },
+        deliveryPayment: { select: { id: true } },
+        purchasePayment: { select: { id: true } },
+      },
+    });
+    if (!entry) return { ok: false as const, error: 'Entry not found.' };
+    if (entry.deliveryPayment || entry.purchasePayment) {
+      return { ok: false as const, error: 'This came from a payment — change it from the delivery or purchase instead.' };
+    }
+    if (!canModifyEntry(actor, entry)) return { ok: false as const, error: 'You can only change entries you recorded.' };
+    if (entry.type !== d.type) return { ok: false as const, error: "An entry's type can't be changed." };
+
+    const oldFromFarm = entry.source === 'FARM_INCOME';
+    const newFromFarm = d.source === 'FARM_INCOME';
+    if (oldFromFarm || newFromFarm) await lockFarmFunds(tx);
+
+    // Same attribution rule as create: on someone's behalf only for a real ledger partner.
+    let partnerId = entry.partnerId;
+    let partnerName = entry.partner.name;
+    if (d.paidById && d.paidById !== entry.partnerId) {
+      const payer = await tx.user.findUnique({ where: { id: d.paidById } });
+      if (!payer || !assertLedgerWriter(payer.role)) return { ok: false as const, error: 'That partner was not found.' };
+      partnerId = payer.id;
+      partnerName = payer.name;
+    } else if (!d.paidById && entry.recordedById && entry.partnerId !== entry.recordedById) {
+      // Switched away from "paid by another partner": the money is the recorder's own again.
+      const recorder = await tx.user.findUnique({ where: { id: entry.recordedById } });
+      if (recorder) {
+        partnerId = recorder.id;
+        partnerName = recorder.name;
+      }
+    }
+
+    if (newFromFarm) {
+      const { totalIncome, spent } = await getFarmFundsTotals(tx);
+      // This entry's current farm spending is freed up by the edit.
+      const available = farmFundsAvailable(totalIncome, spent - (oldFromFarm ? toNum(entry.amount) : 0));
+      if (exceedsPool(d.amount, available)) {
+        return { ok: false as const, error: `Only ${formatRupees(available)} available in farm money.` };
+      }
+    }
+
+    await tx.ledgerEntry.update({
+      where: { id },
+      data: { amount: d.amount, category: d.category, date: d.date, source: d.source, notes: d.notes, partnerId },
+    });
+    await recordEdit(tx, actor, {
+      action: 'ledger.entry.update',
+      entity: 'LedgerEntry',
+      entityId: id,
+      parentId: null,
+      summary: `Edited expense · ${categoryLabel(d.category)}, ${noteDate(d.date)}`,
+      before: { ...entry, paidBy: entry.partner.name },
+      after: { ...d, paidBy: partnerName },
+      fields: ENTRY_FIELDS,
+    });
+    return { ok: true as const };
+  }, TX_OPTIONS);
+  if (!outcome.ok) return outcome;
+
   revalidateLedger();
   return { ok: true };
 }

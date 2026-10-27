@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { createLedgerEntry } from '@/actions/ledger';
-import { Plus } from 'lucide-react';
+import { createLedgerEntry, updateLedgerEntry } from '@/actions/ledger';
+import { Pencil, Plus } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '@/lib/ledger-schemas';
 import { categoryLabel } from '@/lib/ledger-labels';
 import { ADD_BUTTON, INPUT, PRIMARY_BUTTON, Reveal, Sheet } from '@/components/ledger/Sheet';
@@ -13,16 +13,29 @@ export interface LedgerPartner {
   name: string;
 }
 
+export interface EditableEntry {
+  id: string;
+  amount: number;
+  category: string;
+  date: string;
+  source: string | null;
+  notes: string | null;
+  partnerId: string;
+}
+
 export default function EntryForm({
   partners = [],
   currentUserId,
+  entry,
 }: {
   partners?: LedgerPartner[];
   currentUserId?: string;
+  /** When set, the form edits this expense instead of adding a new one. */
+  entry?: EditableEntry;
 }) {
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState('');
-  const [source, setSource] = useState('');
+  const [category, setCategory] = useState(entry?.category ?? '');
+  const [source, setSource] = useState(entry?.source === 'OWN_POCKET' || entry?.source === 'FARM_INCOME' ? entry.source : '');
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 
@@ -32,12 +45,13 @@ export default function EntryForm({
     const data = new FormData(e.currentTarget);
 
     startTransition(async () => {
-      const result = await createLedgerEntry(data);
+      const result = entry ? await updateLedgerEntry(entry.id, data) : await createLedgerEntry(data);
       if (!result.ok) {
         setError(result.error);
         return;
       }
       setOpen(false);
+      if (entry) return;
       setCategory('');
       setSource('');
       (e.target as HTMLFormElement).reset();
@@ -46,19 +60,38 @@ export default function EntryForm({
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className={ADD_BUTTON}>
-        <Plus size={16} /> Expense
-      </button>
+      {entry ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+        >
+          <Pencil size={12} /> Edit
+        </button>
+      ) : (
+        <button onClick={() => setOpen(true)} className={ADD_BUTTON}>
+          <Plus size={16} /> Expense
+        </button>
+      )}
 
       {open && (
-        <Sheet title="New expense" onClose={() => setOpen(false)}>
+        <Sheet title={entry ? 'Edit expense' : 'New expense'} onClose={() => setOpen(false)}>
             <form onSubmit={handleSubmit} className="space-y-4">
               <input type="hidden" name="type" value="EXPENDITURE" />
 
               {/* Amount */}
               <div className="space-y-1.5">
                 <label className="text-sm font-bold text-foreground">Amount (₹) *</label>
-                <input name="amount" type="number" step="0.01" min="0.01" required placeholder="0.00" className={INPUT} />
+                <input
+                  name="amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0.00"
+                  defaultValue={entry?.amount}
+                  className={INPUT}
+                />
               </div>
 
               {/* Category */}
@@ -85,7 +118,7 @@ export default function EntryForm({
                   <select
                     name="source"
                     required
-                                        value={source}
+                    value={source}
                     onChange={(e) => setSource(e.target.value)}
                     className={INPUT}
                   >
@@ -104,7 +137,7 @@ export default function EntryForm({
                     <label className="text-sm font-bold text-foreground">Paid by *</label>
                     <select
                       name="paidById"
-                      defaultValue={currentUserId ?? ''}
+                      defaultValue={entry?.partnerId ?? currentUserId ?? ''}
                       disabled={source !== 'OWN_POCKET'}
                       className={INPUT}
                     >
@@ -128,7 +161,7 @@ export default function EntryForm({
                   name="date"
                   type="date"
                   required
-                  defaultValue={todayLocal()}
+                  defaultValue={entry?.date ?? todayLocal()}
                   className={INPUT}
                 />
               </div>
@@ -143,6 +176,7 @@ export default function EntryForm({
                   required={category === 'OTHER'}
                   rows={2}
                   placeholder={category === 'OTHER' ? 'Please describe this entry…' : 'Additional notes…'}
+                  defaultValue={entry?.notes ?? ''}
                   className={`${INPUT} resize-none`}
                 />
               </div>
@@ -154,7 +188,7 @@ export default function EntryForm({
                 disabled={pending}
                 className={PRIMARY_BUTTON}
               >
-                {pending ? 'Saving…' : 'Save expense'}
+                {pending ? 'Saving…' : entry ? 'Save changes' : 'Save expense'}
               </button>
             </form>
         </Sheet>
