@@ -158,7 +158,7 @@ export default async function BuyingPage({
         <StatStrip
           stats={[
             {
-              label: 'We owe farmers',
+              label: 'We owe farmers · all time',
               short: 'We owe',
               value: owed,
               tone: owed > 0 ? 'outstanding' : 'neutral',

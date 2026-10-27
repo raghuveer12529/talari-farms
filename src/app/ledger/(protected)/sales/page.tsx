@@ -183,7 +183,7 @@ export default async function SalesPage({
         <StatStrip
           stats={[
             {
-              label: 'Clients owe us',
+              label: 'Clients owe us · all time',
               short: 'Owe us',
               value: owed,
               tone: owed > 0 ? 'outstanding' : 'neutral',

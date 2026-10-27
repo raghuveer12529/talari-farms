@@ -16,10 +16,12 @@ interface Props {
 
 const FARM = 'FARM';
 
-const PERIODS: { key: Period; label: string; empty: string }[] = [
-  { key: 'THIS_MONTH', label: 'This month', empty: 'this month' },
-  { key: 'LAST_MONTH', label: 'Last month', empty: 'last month' },
-  { key: 'ALL', label: 'All time', empty: 'yet' },
+// `phrase` names the period inside each block, so its figures can't be mistaken
+// for the all-time totals on Sales and Buying.
+const PERIODS: { key: Period; label: string; empty: string; phrase: string }[] = [
+  { key: 'THIS_MONTH', label: 'This month', empty: 'this month', phrase: 'this month' },
+  { key: 'LAST_MONTH', label: 'Last month', empty: 'last month', phrase: 'last month' },
+  { key: 'ALL', label: 'All time', empty: 'yet', phrase: 'all time' },
 ];
 
 // Same meaning, same color in every block.
@@ -99,6 +101,7 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
   const [period, setPeriod] = useState<Period>('THIS_MONTH');
   const partner = partners.find((p) => p.id === view);
   const when = PERIODS.find((p) => p.key === period)!.empty;
+  const phrase = PERIODS.find((p) => p.key === period)!.phrase;
 
   const s = useMemo(
     () => buildHomeSummary(input, period, new Date(), partner?.id),
@@ -154,7 +157,7 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
             <p className="text-sm text-muted-foreground py-3">No deliveries {when === 'yet' ? 'yet' : when}.</p>
           ) : (
             <Breakdown
-              label="Delivered worth"
+              label={`Delivered ${phrase}`}
               total={s.moneyIn.deliveredWorth}
               parts={[
                 { label: 'Received', value: s.moneyIn.received, color: SETTLED },
@@ -175,7 +178,7 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
             <p className="text-sm text-muted-foreground py-3">No purchases {when}.</p>
           ) : (
             <Breakdown
-              label="Bought worth"
+              label={`Bought ${phrase}`}
               total={s.moneyOut.boughtWorth}
               parts={[
                 { label: 'Paid', value: s.moneyOut.paid, color: SETTLED },
@@ -190,7 +193,7 @@ export default function HomeClient({ input, partners, currentUserId }: Props) {
             <p className="text-sm text-muted-foreground py-3">No expenses {when}.</p>
           ) : (
             <Breakdown
-              label="Spent"
+              label={`Spent ${phrase}`}
               total={expenseTotal}
               parts={s.expenses.map((e, i) => ({
                 label: e.category === EVERYTHING_ELSE ? 'Everything else' : categoryLabel(e.category),
