@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { categoryLabel, sourceLabel } from '@/lib/ledger-labels';
+import { categoryLabel, shareOfLabel, sourceLabel } from '@/lib/ledger-labels';
 
 describe('categoryLabel', () => {
   it('maps known codes', () => {
@@ -24,5 +24,15 @@ describe('sourceLabel', () => {
   it('labels farm money and legacy loan funds', () => {
     expect(sourceLabel('FARM_INCOME')).toBe('Farm money');
     expect(sourceLabel('LOAN_FUNDS')).toBe('Loan funds');
+  });
+});
+
+describe('shareOfLabel', () => {
+  it('names the real number of partners', () => {
+    expect(shareOfLabel(3)).toBe('1/3 of what is left to share');
+    expect(shareOfLabel(2)).toBe('1/2 of what is left to share');
+  });
+  it('says "all" when there is one partner', () => {
+    expect(shareOfLabel(1)).toBe('All of what is left to share');
   });
 });

@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Money from '@/components/ledger/Money';
 import PageHeader from '@/components/ledger/PageHeader';
+import { shareOfLabel } from '@/lib/ledger-labels';
 import { Scale, TrendingUp, TrendingDown, Landmark, ArrowRight } from 'lucide-react';
 
 type Period = '1M' | '3M' | '6M' | '1Y' | 'ALL';
@@ -184,7 +185,7 @@ export default function SettlementClient({ entries, partners }: Props) {
                 <div className="bg-green-50 rounded-xl p-3">
                   <p className="text-[11px] font-semibold text-muted-foreground mb-1">Income share</p>
                   <Money value={p.incomeShare} className="font-bold text-green-700" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">1/3 of distributable</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{shareOfLabel(partners.length)}</p>
                 </div>
               </div>
 

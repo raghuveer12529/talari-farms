@@ -33,3 +33,8 @@ export function sourceLabel(
   if (source === 'FARM_INCOME') return 'Farm money';
   return 'Loan funds';
 }
+
+/** How one partner's income share is described: "1/3 of what is left to share". */
+export function shareOfLabel(partnerCount: number): string {
+  return partnerCount <= 1 ? 'All of what is left to share' : `1/${partnerCount} of what is left to share`;
+}
