@@ -1,0 +1,41 @@
+'use client';
+
+import { recordPaymentReceived } from '@/actions/sales';
+import { DELIVERY_STATUS_LABELS } from '@/lib/trade';
+import MarkPaidBox from '@/components/ledger/trade/MarkPaidBox';
+import TradeList, { type TradeItem } from '@/components/ledger/trade/TradeList';
+
+export default function DeliveryList({
+  items,
+  picker,
+  filters,
+  empty,
+}: {
+  items: TradeItem[];
+  picker: React.ReactNode;
+  filters: React.ReactNode;
+  empty: React.ReactNode;
+}) {
+  return (
+    <TradeList
+      items={items}
+      labels={DELIVERY_STATUS_LABELS}
+      storageKey="ledger.sales.view"
+      picker={picker}
+      filters={filters}
+      empty={empty}
+      renderConfirm={(item, close, payNow) => (
+        <MarkPaidBox
+          amount={item.left}
+          onCancel={close}
+          onSubmit={async ({ date, mode }) => {
+            payNow(() =>
+              recordPaymentReceived(item.id, { amount: item.left, date, mode, reference: '', notes: '' }),
+            );
+            return { ok: true };
+          }}
+        />
+      )}
+    />
+  );
+}
