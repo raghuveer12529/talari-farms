@@ -1,0 +1,77 @@
+# Weekly backup of the LIVE ledger database (Sundays, 2 am India time).
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   LIVE_DATABASE_URL   the live Prisma Postgres connection string (direct one if offered)
+#   BACKUP_PASSPHRASE   long random passphrase; keep a copy somewhere safe — without it
+#                       the backups cannot be opened
+#
+# Each run uploads one encrypted file, kept for 90 days (about 12 weekly backups), under Actions → this
+# workflow → the run → Artifacts. Restore steps are in the comment at the bottom.
+name: Backup live database
+
+on:
+  schedule:
+    - cron: '30 20 * * 6' # Sunday 02:00 India time (= Saturday 20:30 UTC)
+  workflow_dispatch: # "Run workflow" button for a backup on demand
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install pg_dump 17 (must match the server, which runs Postgres 17)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump the database
+        env:
+          DATABASE_URL: ${{ secrets.LIVE_DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "LIVE_DATABASE_URL secret is not set"; exit 1; }
+          STAMP=$(TZ=Asia/Kolkata date +%F)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" -Fc --no-owner --no-privileges -f "live-$STAMP.dump"
+
+      - name: Check the dump is complete
+        run: |
+          TABLES=$(/usr/lib/postgresql/17/bin/pg_restore --list "live-$STAMP.dump" | grep -c "TABLE DATA" || true)
+          ls -lh "live-$STAMP.dump"
+          echo "Tables with data: $TABLES"
+          test "$TABLES" -ge 10 || { echo "Backup looks incomplete"; exit 1; }
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$BACKUP_PASSPHRASE" || { echo "BACKUP_PASSPHRASE secret is not set"; exit 1; }
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "live-$STAMP.dump.gpg" "live-$STAMP.dump"
+          rm "live-$STAMP.dump"
+
+      - name: Keep for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-db-${{ env.STAMP }}
+          path: live-${{ env.STAMP }}.dump.gpg
+          retention-days: 90
+          if-no-files-found: error
+
+# Restore (on your Mac, only when needed):
+#   1. Download the artifact zip from the run page and unzip it.
+#   2. gpg -d -o live.dump live-YYYY-MM-DD.dump.gpg          (asks for the passphrase)
+#   3. Create a NEW empty database in the Prisma console, then:
+#      /opt/homebrew/opt/postgresql@17/bin/pg_restore --no-owner --no-privileges -d "<new db url>" live.dump
+#   4. Point Vercel's Production DATABASE_URL at the new database and redeploy.
