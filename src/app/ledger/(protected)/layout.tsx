@@ -20,7 +20,7 @@ export default async function LedgerLayout({ children }: { children: React.React
     <div className="min-h-screen bg-gradient-warm">
       <LedgerSidebar role={role} userName={userName} />
       <main className="lg:ml-60 min-h-screen">
-        <div className="pt-20 lg:pt-10 px-4 sm:px-6 lg:px-10 pb-28 lg:pb-10 max-w-5xl mx-auto lg:mx-0">
+        <div className="pt-20 lg:pt-10 px-4 sm:px-6 lg:px-10 pb-28 lg:pb-10 max-w-5xl mx-auto">
           {children}
         </div>
       </main>

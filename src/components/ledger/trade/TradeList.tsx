@@ -3,6 +3,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { LayoutGrid, List } from 'lucide-react';
+import { toast } from 'sonner';
+import type { LedgerResult } from '@/lib/ledger-auth';
 import Money from '@/components/ledger/Money';
 import StatusChip from '@/components/ledger/sales/StatusChip';
 import ItemCard, { CardFooter, CardGrid, type PillTone } from '@/components/ledger/ItemCard';
@@ -28,6 +30,9 @@ export interface TradeItem {
 }
 
 type View = 'cards' | 'list';
+
+/** Runs the Mark paid save; the card shows Paid at once and reverts if the server refuses. */
+export type PayNow = (save: () => Promise<LedgerResult>) => void;
 
 const PILL_TONE: Record<PayState, PillTone> = {
   UNPAID: 'outstanding',
@@ -128,11 +133,41 @@ export default function TradeList({
   picker: React.ReactNode;
   filters: React.ReactNode;
   empty: React.ReactNode;
-  renderConfirm: (item: TradeItem, close: () => void) => React.ReactNode;
+  renderConfirm: (item: TradeItem, close: () => void, payNow: PayNow) => React.ReactNode;
 }) {
   const [view, setView] = useView(storageKey);
   const [openId, setOpenId] = useState<string | null>(null);
   const close = () => setOpenId(null);
+
+  // Items being marked paid right now: shown as Paid straight away (the database is slow).
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const payNow =
+    (item: TradeItem): PayNow =>
+    (save) => {
+      setOpenId(null);
+      setSaving((s) => new Set(s).add(item.id));
+      save()
+        .then((r) => {
+          if (r.ok) {
+            toast.success(`Marked paid · ${item.name}`, {
+              description: `${formatRupees(item.left)} recorded. It now shows under Paid.`,
+            });
+          } else {
+            toast.error(r.error);
+          }
+        })
+        .catch(() => toast.error('Could not save. Check your connection and try again.'))
+        .finally(() =>
+          setSaving((s) => {
+            const next = new Set(s);
+            next.delete(item.id);
+            return next;
+          }),
+        );
+    };
+  const shown = items.map((i) =>
+    saving.has(i.id) ? { ...i, state: 'PAID' as const, left: 0, paidText: 'Saving…' } : i,
+  );
 
   return (
     <>
@@ -149,7 +184,7 @@ export default function TradeList({
         empty
       ) : view === 'cards' ? (
         <CardGrid loose={openId !== null}>
-          {items.map((item) => (
+          {shown.map((item) => (
             <ItemCard
               key={item.id}
               tile={{ date: item.date }}
@@ -160,7 +195,7 @@ export default function TradeList({
               href={item.href}
               footer={
                 openId === item.id ? (
-                  renderConfirm(item, close)
+                  renderConfirm(item, close, payNow(item))
                 ) : (
                   <CardFooter>
                     <Footer item={item} onMarkPaid={() => setOpenId(item.id)} />
@@ -172,7 +207,7 @@ export default function TradeList({
         </CardGrid>
       ) : (
         <ul className="glass-card divide-y divide-border/30 overflow-hidden rounded-2xl">
-          {items.map((item) => {
+          {shown.map((item) => {
             const canPay = item.state !== 'PAID' && openId !== item.id;
             return (
               <li key={item.id} className="relative">
@@ -201,7 +236,7 @@ export default function TradeList({
                     Mark paid
                   </button>
                 )}
-                {openId === item.id && <div className="border-t border-border/30">{renderConfirm(item, close)}</div>}
+                {openId === item.id && <div className="border-t border-border/30">{renderConfirm(item, close, payNow(item))}</div>}
               </li>
             );
           })}

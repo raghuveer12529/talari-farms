@@ -1,21 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { recordPaymentMade } from '@/actions/buying';
-import { PURCHASE_STATUS_LABELS, formatRupees } from '@/lib/trade';
+import { PURCHASE_STATUS_LABELS } from '@/lib/trade';
 import MarkPaidBox, { CONFIRM_FIELD } from '@/components/ledger/trade/MarkPaidBox';
-import TradeList, { type TradeItem } from '@/components/ledger/trade/TradeList';
+import TradeList, { type PayNow, type TradeItem } from '@/components/ledger/trade/TradeList';
 
 /** Mark paid for a farmer purchase: also asks where the money came from (farm money by default). */
 function PurchaseConfirm({
   item,
   close,
+  payNow,
   partners,
   currentUserId,
 }: {
   item: TradeItem;
   close: () => void;
+  payNow: PayNow;
   partners: { id: string; name: string }[];
   currentUserId: string;
 }) {
@@ -27,20 +28,18 @@ function PurchaseConfirm({
       amount={item.left}
       onCancel={close}
       onSubmit={async ({ date, mode }) => {
-        const result = await recordPaymentMade(item.id, {
-          amount: item.left,
-          date,
-          mode,
-          reference: '',
-          notes: '',
-          paidFrom,
-          paidById: paidFrom === 'PARTNER' ? paidById : null,
-        });
-        if (result.ok) {
-          close();
-          toast.success(`Marked paid · ${item.name}`, { description: `${formatRupees(item.left)} recorded. It now shows under Paid.` });
-        }
-        return result;
+        payNow(() =>
+          recordPaymentMade(item.id, {
+            amount: item.left,
+            date,
+            mode,
+            reference: '',
+            notes: '',
+            paidFrom,
+            paidById: paidFrom === 'PARTNER' ? paidById : null,
+          }),
+        );
+        return { ok: true };
       }}
     >
       <div className="flex gap-2">
@@ -93,8 +92,8 @@ export default function PurchaseList({
       picker={picker}
       filters={filters}
       empty={empty}
-      renderConfirm={(item, close) => (
-        <PurchaseConfirm item={item} close={close} partners={partners} currentUserId={currentUserId} />
+      renderConfirm={(item, close, payNow) => (
+        <PurchaseConfirm item={item} close={close} payNow={payNow} partners={partners} currentUserId={currentUserId} />
       )}
     />
   );
